@@ -13,7 +13,7 @@ import LinkedInIcon from '@mui/icons-material/LinkedIn';
 const Footer: FC = () => {
   const year = new Date().getFullYear();
   return (
-    <Box component="footer" sx={{ borderTop: '1px solid #e7e7e7', bgcolor: 'background.paper', py: 6 }}>
+    <Box component="footer" sx={{ borderTop: '1px solid', borderColor: 'divider', bgcolor: 'background.paper', py: 6 }}>
       <Container maxWidth="lg">
         <Grid container spacing={4} sx={{ alignItems: 'flex-start' }}>
           <Grid size={{ xs: 12, md: 5 }}>

@@ -30,7 +30,7 @@ const Home: FC = async () => {
       <Services services={content.services} />
 
       {/* Featured work */}
-      <Box component="section" className="dot-grid" sx={{ py: { xs: 8, md: 12 }, borderTop: '1px solid #e7e7e7' }}>
+      <Box component="section" className="dot-grid" sx={{ py: { xs: 8, md: 12 }, borderTop: '1px solid', borderColor: 'divider' }}>
         <Container maxWidth="lg">
           <SectionHeading
             label="work"
@@ -43,7 +43,7 @@ const Home: FC = async () => {
               href="/portfolio"
               variant="outlined"
               endIcon={<ArrowForwardIcon />}
-              sx={{ borderColor: '#c4c4c4', color: '#0e0e0e', '&:hover': { borderColor: 'primary.main', color: 'primary.main' } }}
+              sx={{ borderColor: 'grey.500', color: 'text.primary', bgcolor: 'background.paper', '&:hover': { borderColor: 'primary.main', color: 'primary.main' } }}
             >
               View all projects
             </NavButton>
@@ -71,7 +71,7 @@ const Home: FC = async () => {
               href="/posts"
               variant="outlined"
               endIcon={<ArrowForwardIcon />}
-              sx={{ borderColor: '#c4c4c4', color: '#0e0e0e', '&:hover': { borderColor: 'primary.main', color: 'primary.main' } }}
+              sx={{ borderColor: 'grey.500', color: 'text.primary', bgcolor: 'background.paper', '&:hover': { borderColor: 'primary.main', color: 'primary.main' } }}
             >
               Read all posts
             </NavButton>
@@ -84,7 +84,7 @@ const Home: FC = async () => {
         <Container maxWidth="md">
           <Box
             sx={{
-              bgcolor: '#0e0e0e',
+              bgcolor: '#161616',
               color: '#f6f6f6',
               borderRadius: 4,
               p: { xs: 4, md: 6 },
@@ -97,7 +97,7 @@ const Home: FC = async () => {
             <Typography variant="h4" sx={{ fontWeight: 800, mt: 1.5, mb: 2, color: '#fff' }}>
               Have a project in mind?
             </Typography>
-            <Typography color="#c4c4c4" sx={{ mb: 4, maxWidth: 520, mx: 'auto' }}>
+            <Typography color="grey.300" sx={{ mb: 4, maxWidth: 520, mx: 'auto' }}>
               Book a free 30-minute consultation — discuss your idea, get honest technical advice, and a clear path
               forward.
             </Typography>

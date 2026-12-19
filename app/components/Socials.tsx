@@ -36,7 +36,7 @@ const Socials: FC<{ github?: string; linkedin?: string; twitter?: string; size?:
             aria-label={item.label}
             size={size}
             sx={{
-              border: '1px solid #e7e7e7',
+              border: '1px solid', borderColor: 'divider',
               color: 'text.primary',
               bgcolor: 'background.paper',
               '&:hover': { borderColor: 'primary.main', color: 'primary.main' },

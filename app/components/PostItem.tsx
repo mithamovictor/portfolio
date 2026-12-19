@@ -38,7 +38,7 @@ const PostItem: FC<{ post: DevToArticle }> = ({ post }) => {
         </Typography>
 
         {/* Footer: date + read time + reactions */}
-        <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', mt: 2.5, pt: 2, borderTop: '1px solid #f0f0f0' }}>
+        <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', mt: 2.5, pt: 2, borderTop: '1px solid', borderColor: 'divider' }}>
           <Typography variant="caption" color="text.secondary">
             {date} · {post.reading_time_minutes} min read
           </Typography>

@@ -10,49 +10,49 @@ import SectionHeading from '@/app/components/SectionHeading';
 import { EXPERIENCE, IExperience } from '@/lib/experience';
 
 /**
- * Experience timeline — inspired by tim-gesemann.dev's squiggly SVG spine,
- * rebuilt for this design system: a coral path winds down the centre while
- * role cards alternate left/right. The path "draws" itself and the cards
- * stagger-fade in when the section scrolls into view (IntersectionObserver —
- * no animation library needed).
+ * Experience timeline — layout adapted from the classic CodePen "CSS
+ * Timeline" (flowe/OJVmdzB): a central spine with alternating event cards
+ * joined by short horizontal ticks and circular year markers.
+ *
+ * Recoloured to this portfolio's palette (coral #f0523d accent on the
+ * light/dark theme surfaces) and animated by scroll position: the spine
+ * "grows" downward via scaleY, each tick draws outward, and cards/badges
+ * reveal in staggered slices — all driven by one progress value so the
+ * whole sequence reverses when scrolling back up.
  */
 
-// viewBox coordinates: 5 rows × ~250px min-height → nodes at these y positions.
-// The pathLength="1000" attribute normalises dash math regardless of real length.
-const SPINE_PATH =
-  'M40,0 C50,45 30,85 40,125 ' + // approach node 1
-  'C50,165 30,255 40,375 ' + // node 1 → 2
-  'C30,455 50,545 40,625 ' + // node 2 → 3
-  'C50,705 30,795 40,875 ' + // node 3 → 4
-  'C30,955 50,1045 40,1125 ' + // node 4 → 5
-  'C50,1180 30,1215 40,1250'; // tail
+const ROW_COUNT = EXPERIENCE.length;
+
+/** Clamp helper for scroll-progress math. */
+const clamp01 = (v: number) => Math.min(1, Math.max(0, v));
 
 /** Pull the start year out of a date range like "Aug 2022 – Present". */
 const startYear = (dates: string) => dates.match(/\d{4}/)?.[0] ?? '';
 
 interface EntryCardProps {
   entry: IExperience;
-  delay: number;
-  inView: boolean;
+  /** 0→1 reveal progress for this row, driven by scroll position. */
+  reveal: number;
 }
 
-/** Single role card — role, org, dates, summary, highlights and tech tags. */
-const EntryCard: FC<EntryCardProps> = ({ entry, delay, inView }) => (
+/** Single role card — role, org, dates + tenure, summary, highlights, tags. */
+const EntryCard: FC<EntryCardProps> = ({ entry, reveal }) => (
   <Box
     sx={{
-      bgcolor: '#fff',
-      border: '1px solid #e7e7e7',
+      position: 'relative',
+      bgcolor: 'background.paper',
+      border: '1px solid',
+      borderColor: 'divider',
       borderRadius: 3,
       p: { xs: 2.5, md: 3 },
       boxShadow: '0 8px 24px rgba(14,14,14,0.05)',
-      opacity: inView ? 1 : 0,
-      transform: inView ? 'none' : 'translateY(24px)',
-      transition: `opacity .6s ease ${delay}ms, transform .6s cubic-bezier(.2,.7,.3,1) ${delay}ms`,
+      opacity: reveal,
+      transform: `translateY(${(1 - reveal) * 28}px)`,
     }}
   >
     <Stack spacing={1.25}>
       <Box>
-        <Typography variant="h6" sx={{ fontWeight: 700, fontSize: '1.05rem', color: '#0e0e0e' }}>
+        <Typography variant="h6" sx={{ fontWeight: 700, fontSize: '1.05rem', color: 'text.primary' }}>
           {entry.role}
         </Typography>
         <Typography variant="body2" color="text.secondary">
@@ -63,7 +63,7 @@ const EntryCard: FC<EntryCardProps> = ({ entry, delay, inView }) => (
         variant="overline"
         sx={{ color: 'primary.main', fontFamily: '"Roboto Mono", monospace', letterSpacing: 1 }}
       >
-        {entry.dates}
+        {entry.dates} <Box component="span" sx={{ color: 'text.secondary' }}>· {entry.duration}</Box>
       </Typography>
       <Typography variant="body2" color="text.secondary" sx={{ lineHeight: 1.7 }}>
         {entry.summary}
@@ -82,7 +82,7 @@ const EntryCard: FC<EntryCardProps> = ({ entry, delay, inView }) => (
             label={t}
             size="small"
             variant="outlined"
-            sx={{ borderColor: '#d8d8d8', color: '#4a5464', fontSize: '0.72rem', height: 24 }}
+            sx={{ borderColor: 'divider', color: 'text.secondary', fontSize: '0.72rem', height: 24 }}
           />
         ))}
       </Stack>
@@ -94,23 +94,33 @@ interface TimelineRowProps {
   entry: IExperience;
   index: number;
   alignLeft: boolean;
-  inView: boolean;
+  /** 0→1 scroll progress for the whole section. */
+  progress: number;
 }
 
 /**
- * One timeline row: [card | node | card]. On desktop the card sits on the
- * side given by `alignLeft`; on mobile the layout collapses to
- * [node | card] via display:contents wrappers + explicit grid placement.
+ * One timeline row: [card | spine+marker | card] on desktop,
+ * [spine+marker | card] on mobile. The horizontal tick is drawn from the
+ * spine toward the card and scales in with this row's reveal slice.
  */
-const TimelineRow: FC<TimelineRowProps> = ({ entry, index, alignLeft, inView }) => {
-  const delay = 250 + index * 140;
-  const card = <EntryCard entry={entry} delay={delay} inView={inView} />;
+const TimelineRow: FC<TimelineRowProps> = ({ entry, index, alignLeft, progress }) => {
+  // Stagger rows along the scroll: row i starts revealing partway through
+  // the spine's growth and finishes within a short window.
+  const start = 0.08 + (index / ROW_COUNT) * 0.68;
+  const reveal = clamp01((progress - start) / 0.14);
+  const eased = reveal * reveal * (3 - 2 * reveal); // smoothstep
+
+  // Tick draw progress leads the card slightly so the connector "reaches"
+  // the spine just before the card finishes fading in.
+  const tickScale = clamp01((progress - start * 0.85) / 0.12);
+
+  const card = <EntryCard entry={entry} reveal={eased} />;
 
   return (
     <Box
       sx={{
         display: 'grid',
-        // Mobile: narrow spine column + card column. Desktop: card | node | card.
+        // Mobile: narrow spine column + card column. Desktop: card | spine | card.
         gridTemplateColumns: { xs: '72px 1fr', md: '1fr 80px 1fr' },
         alignItems: 'center',
         columnGap: { xs: 1.5, md: 0 },
@@ -136,26 +146,15 @@ const TimelineRow: FC<TimelineRowProps> = ({ entry, index, alignLeft, inView }) 
         )}
       </Box>
 
-      {/* Spine node — year badge that pulses when the section is in view */}
+      {/* Spine marker — year badge sitting on the central line.
+          The spine itself is drawn once at section level (scaleY scrub). */}
       <Box
         sx={{
           gridColumn: { xs: 1, md: 2 },
           gridRow: 1,
           justifySelf: 'center',
           position: 'relative',
-          zIndex: 1,
-          // Mobile fallback spine: simple vertical line behind the badges
-          '&::before': {
-            content: '""',
-            position: 'absolute',
-            left: '50%',
-            top: '-8px',
-            bottom: '-8px',
-            width: '2px',
-            transform: 'translateX(-50%)',
-            bgcolor: '#e7e7e7',
-            display: { xs: 'block', md: 'none' },
-          },
+          zIndex: 2,
         }}
       >
         <Box
@@ -163,7 +162,7 @@ const TimelineRow: FC<TimelineRowProps> = ({ entry, index, alignLeft, inView }) 
             width: 44,
             height: 44,
             borderRadius: '50%',
-            bgcolor: '#fff',
+            bgcolor: 'background.paper',
             border: '2px solid #f0523d',
             display: 'flex',
             alignItems: 'center',
@@ -171,12 +170,12 @@ const TimelineRow: FC<TimelineRowProps> = ({ entry, index, alignLeft, inView }) 
             fontFamily: '"Roboto Mono", monospace',
             fontSize: '0.72rem',
             fontWeight: 700,
-            color: '#0e0e0e',
-            boxShadow: '0 0 0 4px #f6f6f6',
-            opacity: inView ? 1 : 0,
-            transform: inView ? 'scale(1)' : 'scale(0.4)',
-            transition: `opacity .5s ease ${delay}ms, transform .5s cubic-bezier(.34,1.56,.64,1) ${delay}ms`,
-            // "Current role" gets a soft pulsing ring
+            color: 'text.primary',
+            // Ring matches the page background in both themes
+            boxShadow: (t) => `0 0 0 4px ${t.palette.background.default}`,
+            opacity: eased,
+            transform: `scale(${0.4 + 0.6 * eased})`,
+            // "Current role" gets a soft pulsing ring once revealed
             ...(entry.current && {
               '&::after': {
                 content: '""',
@@ -184,6 +183,7 @@ const TimelineRow: FC<TimelineRowProps> = ({ entry, index, alignLeft, inView }) 
                 inset: -7,
                 borderRadius: '50%',
                 border: '2px solid rgba(240,82,61,0.45)',
+                opacity: eased,
                 animation: 'expPulse 2s ease-out infinite',
                 '@keyframes expPulse': {
                   '0%': { transform: 'scale(0.85)', opacity: 1 },
@@ -212,85 +212,155 @@ const TimelineRow: FC<TimelineRowProps> = ({ entry, index, alignLeft, inView }) 
           <Box sx={{ gridColumn: { xs: 2, md: 'auto' }, gridRow: 1 }}>{card}</Box>
         )}
       </Box>
+
+      {/* Horizontal connector tick — spine → card.
+          Desktop: spine sits at container centre (50%), the spine column is
+          80px wide so the card edge is 40px from centre.
+          Mobile: spine is 36px from the left edge; the card column starts at
+          72px + 12px gap → 48px connector. */}
+      <Box
+        sx={{
+          position: 'absolute',
+          top: '50%',
+          height: 2,
+          bgcolor: 'primary.main',
+          opacity: 0.55,
+          borderRadius: 1,
+          // xs: spine→card is always left→right. md: origin sits at the spine
+          // end so the tick "grows" outward toward the card on both sides.
+          transform: `scaleX(${tickScale})`,
+          ...(alignLeft
+            ? {
+                // left card: tick occupies [50%-40px, 50%], grows leftward
+                left: { xs: 36, md: 'calc(50% - 40px)' },
+                width: { xs: 48, md: 40 },
+                transformOrigin: { xs: 'left center', md: 'right center' },
+              }
+            : {
+                // right card: tick occupies [50%, 50%+40px], grows rightward
+                left: { xs: 36, md: '50%' },
+                width: { xs: 48, md: 40 },
+                transformOrigin: 'left center',
+              }),
+          pointerEvents: 'none',
+        }}
+      />
     </Box>
   );
 };
 
 /**
- * Full experience section — heading + winding SVG spine + alternating rows.
- * Client component so it can observe scroll position for the draw/reveal FX.
+ * Full experience section — heading + years stat + central spine +
+ * alternating rows. Scroll position drives a single `progress` value that
+ * scrubs the spine growth, every tick and each row's reveal, so the
+ * animation plays forward scrolling down and reverses scrolling back up.
  */
 const Experience: FC = () => {
   const sectionRef = useRef<HTMLElement>(null);
-  const [inView, setInView] = useState(false);
+  const [progress, setProgress] = useState(0);
+  const ticking = useRef(false);
 
   useEffect(() => {
-    const el = sectionRef.current;
-    if (!el) return;
-    const observer = new IntersectionObserver(
-      ([entry]) => {
-        if (entry.isIntersecting) {
-          setInView(true);
-          observer.disconnect(); // animate once
-        }
-      },
-      { threshold: 0.15 },
-    );
-    observer.observe(el);
-    return () => observer.disconnect();
+    const compute = () => {
+      ticking.current = false;
+      const el = sectionRef.current;
+      if (!el) return;
+      const rect = el.getBoundingClientRect();
+      const vh = window.innerHeight;
+      // 0 when the section top hits the viewport bottom, 1 when its bottom
+      // reaches ~20% from the top — gives the spine room to fully draw.
+      const p = clamp01((vh - rect.top) / (vh * 0.75 + rect.height * 0.35));
+      setProgress(p);
+    };
+
+    const onScroll = () => {
+      if (!ticking.current) {
+        ticking.current = true;
+        window.requestAnimationFrame(compute);
+      }
+    };
+
+    compute();
+    window.addEventListener('scroll', onScroll, { passive: true });
+    window.addEventListener('resize', onScroll);
+    return () => {
+      window.removeEventListener('scroll', onScroll);
+      window.removeEventListener('resize', onScroll);
+    };
   }, []);
 
   return (
-    <Box component="section" id="experience" ref={sectionRef} sx={{ py: { xs: 8, md: 12 }, borderTop: '1px solid #e7e7e7' }}>
+    <Box component="section" id="experience" ref={sectionRef} sx={{ py: { xs: 8, md: 12 }, borderTop: '1px solid', borderColor: 'divider' }}>
       <Container maxWidth="lg">
         <SectionHeading
           label="experience"
           title="Where I've worked"
-          subtitle="Nine years across banking, fintech and web — from retail banking operations to Spring Boot payment systems."
+          subtitle="A decade across banking, fintech and web — from retail banking operations to Spring Boot payment systems."
         />
 
+        {/* Headline stats — total years + role count */}
+        <Stack
+          direction={{ xs: 'column', sm: 'row' }}
+          spacing={{ xs: 2, sm: 6 }}
+          sx={{ mb: { xs: 4, md: 6 }, alignItems: { sm: 'baseline' } }}
+        >
+          <Box>
+            <Typography
+              sx={{
+                fontSize: { xs: '3rem', md: '3.75rem' },
+                fontWeight: 800,
+                lineHeight: 1,
+                color: 'primary.main',
+                fontFamily: '"Roboto Mono", monospace',
+              }}
+            >
+              9+
+            </Typography>
+            <Typography variant="overline" color="text.secondary">
+              years of experience
+            </Typography>
+          </Box>
+          <Box>
+            <Typography
+              sx={{
+                fontSize: { xs: '3rem', md: '3.75rem' },
+                fontWeight: 800,
+                lineHeight: 1,
+                color: 'text.primary',
+                fontFamily: '"Roboto Mono", monospace',
+              }}
+            >
+              {ROW_COUNT}
+            </Typography>
+            <Typography variant="overline" color="text.secondary">
+              roles across {ROW_COUNT} companies
+            </Typography>
+          </Box>
+        </Stack>
+
+        {/* Timeline body — position:relative hosts the growing spine */}
         <Box sx={{ position: 'relative' }}>
-          {/* Winding SVG spine — desktop only; mobile uses the CSS line fallback.
-              pathLength=1000 lets us animate dashoffset without measuring. */}
+          {/* Central spine — grows downward with scroll progress
+              (scaleY 0→1, transform-origin top). Reverses on scroll-up. */}
           <Box
             sx={{
               position: 'absolute',
               top: 0,
               bottom: 0,
-              // Desktop: centred on the 80px node column. Mobile: centred on the 72px column.
-              left: { xs: 36 - 40, md: '50%' },
-              transform: { md: 'translateX(-50%)' },
-              width: 80,
-              display: { xs: 'none', md: 'block' },
+              left: { xs: 36, md: '50%' },
+              width: 2,
+              ml: { xs: -1, md: '-1px' },
+              bgcolor: 'primary.main',
+              opacity: 0.4,
+              borderRadius: 1,
+              transform: `scaleY(${progress})`,
+              transformOrigin: 'top center',
               pointerEvents: 'none',
             }}
-          >
-            <svg
-              viewBox="0 0 80 1250"
-              preserveAspectRatio="none"
-              style={{ width: '100%', height: '100%', overflow: 'visible' }}
-            >
-              <path
-                d={SPINE_PATH}
-                fill="none"
-                stroke="#f0523d"
-                strokeWidth={2.5}
-                strokeLinecap="round"
-                pathLength={1000}
-                strokeDasharray={1000}
-                strokeDashoffset={inView ? 0 : 1000}
-                style={{
-                  transition: 'stroke-dashoffset 2.4s cubic-bezier(.4,0,.2,1) 200ms',
-                  // vector-effect keeps the stroke width constant when the
-                  // viewBox is stretched to the real container height
-                  vectorEffect: 'non-scaling-stroke',
-                }}
-              />
-            </svg>
-          </Box>
+          />
 
           {EXPERIENCE.map((entry, i) => (
-            <TimelineRow key={entry.org + entry.dates} entry={entry} index={i} alignLeft={i % 2 === 0} inView={inView} />
+            <TimelineRow key={entry.org + entry.dates} entry={entry} index={i} alignLeft={i % 2 === 0} progress={progress} />
           ))}
         </Box>
       </Container>

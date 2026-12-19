@@ -41,7 +41,7 @@ const Hero: FC = async () => {
                   lineHeight: 1.08,
                   fontWeight: 800,
                   letterSpacing: '-2px',
-                  color: '#0e0e0e',
+                  color: 'text.primary',
                 }}
               >
                 {content.heroTitle}
@@ -67,7 +67,7 @@ const Hero: FC = async () => {
                   variant="outlined"
                   size="large"
                   startIcon={<TimelineIcon />}
-                  sx={{ px: 4, py: 1.5, fontSize: '1rem', borderColor: '#c4c4c4', color: '#0e0e0e', '&:hover': { borderColor: '#f0523d', color: '#f0523d' } }}
+                  sx={{ px: 4, py: 1.5, fontSize: '1rem', borderColor: 'grey.500', color: 'text.primary', bgcolor: 'background.paper', '&:hover': { borderColor: '#f0523d', color: '#f0523d' } }}
                 >
                   View Experience
                 </NavButton>
@@ -82,7 +82,7 @@ const Hero: FC = async () => {
           <Grid size={{ xs: 12, lg: 4 }} sx={{ display: { xs: 'none', lg: 'block' } }}>
             <Box
               sx={{
-                bgcolor: '#0e0e0e',
+                bgcolor: '#161616',
                 borderRadius: 3,
                 p: 3,
                 fontFamily: '"Roboto Mono", monospace',

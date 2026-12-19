@@ -8,6 +8,8 @@ export interface IExperience {
   org: string;
   location: string;
   dates: string;
+  /** Human-readable tenure, e.g. '3+ yrs' — shown next to the dates. */
+  duration: string;
   summary: string;
   highlights: string[];
   tags: string[];
@@ -20,6 +22,7 @@ export const EXPERIENCE: IExperience[] = [
     org: 'Diamond Trust Bank',
     location: 'Nairobi, Kenya',
     dates: 'Aug 2022 – Present',
+    duration: '3+ yrs',
     summary:
       'Backend engineer on Mobile and Internet Banking — payments, microservices and core-banking integrations.',
     highlights: [
@@ -36,6 +39,7 @@ export const EXPERIENCE: IExperience[] = [
     org: 'Wakandi Group AS & Akeo AS',
     location: 'Nairobi, Kenya',
     dates: 'Mar 2021 – May 2022',
+    duration: '1 yr',
     summary:
       'Technical go-to-market lead for a cloud core banking platform used by SACCOs and microfinance institutions.',
     highlights: [
@@ -49,6 +53,7 @@ export const EXPERIENCE: IExperience[] = [
     org: 'Spot The Ball Limited',
     location: 'Nairobi, Kenya',
     dates: 'Jul 2019 – Sep 2021',
+    duration: '2 yrs',
     summary: 'Full-stack development on a high-traffic gaming platform with mobile-money billing.',
     highlights: [
       'Built and maintained a Laravel + MySQL gaming platform serving thousands of concurrent users.',
@@ -61,6 +66,7 @@ export const EXPERIENCE: IExperience[] = [
     org: 'Orrasis Limited',
     location: 'Nairobi, Kenya',
     dates: 'Jul 2017 – Jun 2019',
+    duration: '2 yrs',
     summary: 'Delivered WordPress sites, custom themes and plugins for international clients.',
     highlights: [
       'Delivered WordPress sites, custom themes and plugins for international clients.',
@@ -72,6 +78,7 @@ export const EXPERIENCE: IExperience[] = [
     org: 'SMEP Microfinance Bank',
     location: 'Nairobi, Kenya',
     dates: 'Jun 2015 – Jun 2017',
+    duration: '2 yrs',
     summary: 'Front-line retail banking in a regulated environment — the domain expertise behind the fintech work that followed.',
     highlights: [
       'Cash management, customer on-boarding and credit analysis in a regulated environment.',

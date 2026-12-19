@@ -5,7 +5,14 @@ html {
 }
 
 body {
+  /* MUI CssBaseline handles the themed background; this is the pre-hydration fallback */
   background-color: #f6f6f6;
+  transition: background-color 0.25s ease;
+}
+
+/* Dark mode — ThemeRegistry sets data-theme on <html> */
+[data-theme='dark'] body {
+  background-color: #0e0e0e;
 }
 
 /* Subtle dot-grid texture used behind hero / section dividers (tamalsen-style) */
@@ -13,9 +20,15 @@ body {
   background-image: radial-gradient(rgba(14, 14, 14, 0.08) 1px, transparent 1px);
   background-size: 24px 24px;
 }
+[data-theme='dark'] .dot-grid {
+  background-image: radial-gradient(rgba(255, 255, 255, 0.07) 1px, transparent 1px);
+}
 
 /* Thin gradient divider between sections */
 .section-divider {
   height: 1px;
   background: linear-gradient(90deg, transparent, #c4c4c4, transparent);
+}
+[data-theme='dark'] .section-divider {
+  background: linear-gradient(90deg, transparent, #3a3a3a, transparent);
 }

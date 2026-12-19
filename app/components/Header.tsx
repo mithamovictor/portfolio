@@ -25,7 +25,7 @@ import { useThemeMode } from '@/app/ThemeRegistry';
 const Header: FC = () => {
   const [isDrawerOpen, setIsDrawerOpen] = useState(false);
   // Theme toggle — hidden automatically on /portal (always light there)
-  const { isDark, toggleMode } = useThemeMode();
+  const { isDark, toggleMode, isPortal } = useThemeMode();
 
   // Drawer close helper — also closes on Escape / backdrop click
   const toggleDrawer = (open: boolean) => () => setIsDrawerOpen(open);
@@ -52,14 +52,17 @@ const Header: FC = () => {
             <Navigation />
           </Box>
 
-          {/* Theme toggle — swaps light/dark palette site-wide */}
-          <IconButton
-            aria-label={isDark ? 'switch to light theme' : 'switch to dark theme'}
-            onClick={toggleMode}
-            sx={{ color: 'text.primary' }}
-          >
-            {isDark ? <LightModeIcon /> : <DarkModeIcon />}
-          </IconButton>
+          {/* Theme toggle — swaps light/dark palette site-wide.
+              Hidden on /portal which is pinned to light mode. */}
+          {!isPortal && (
+            <IconButton
+              aria-label={isDark ? 'switch to light theme' : 'switch to dark theme'}
+              onClick={toggleMode}
+              sx={{ color: 'text.primary' }}
+            >
+              {isDark ? <LightModeIcon /> : <DarkModeIcon />}
+            </IconButton>
+          )}
 
           {/* Mobile hamburger */}
           <IconButton

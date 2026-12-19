@@ -115,8 +115,9 @@ const PortfolioItem: FC<PortfolioItemProps> = ({
           borderRadius: 3,
           overflow: 'hidden',
           aspectRatio: '16/10',
-          bgcolor: '#e7e7e7',
-          border: '1px solid #e7e7e7',
+          bgcolor: 'grey.200',
+          border: '1px solid',
+          borderColor: 'divider',
           transition: 'transform 0.35s ease, box-shadow 0.35s ease',
           '&:hover': {
             transform: 'translateY(-4px)',
@@ -198,7 +199,7 @@ const PortfolioItem: FC<PortfolioItemProps> = ({
                   minHeight: { md: 380 },
                   alignItems: 'center',
                   justifyContent: 'center',
-                  bgcolor: '#f6f6f6',
+                  bgcolor: 'background.default',
                   p: 3,
                 }}
               >
@@ -219,7 +220,7 @@ const PortfolioItem: FC<PortfolioItemProps> = ({
                     <Typography variant="overline" color="text.secondary">
                       {year}
                     </Typography>
-                    <Box sx={{ width: 1, height: 18, borderLeft: '1px solid #e7e7e7' }} />
+                    <Box sx={{ width: 1, height: 18, borderLeft: '1px solid', borderLeftColor: 'divider' }} />
                     {/* Tech stack icons with tooltips */}
                     <Stack direction="row" spacing={1}>
                       {stackIcons.map(({ name, Icon }, i) => (
@@ -275,7 +276,7 @@ const PortfolioItem: FC<PortfolioItemProps> = ({
                       href="/download"
                       startIcon={<DownloadIcon />}
                       fullWidth
-                      sx={{ borderColor: '#c4c4c4', color: '#0e0e0e', '&:hover': { borderColor: 'primary.main', color: 'primary.main' } }}
+                      sx={{ borderColor: 'grey.300', color: 'text.primary', '&:hover': { borderColor: 'primary.main', color: 'primary.main' } }}
                     >
                       Get the Code
                     </Button>

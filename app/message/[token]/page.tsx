@@ -54,7 +54,7 @@ const MessageThreadPage: FC<{ params: Promise<{ token: string }> }> = async ({ p
         {/* Thread bubbles */}
         <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2, mb: 4 }}>
           {/* Original message */}
-          <Card sx={{ bgcolor: '#f6f6f6', border: '1px solid #e7e7e7' }}>
+          <Card sx={{ bgcolor: 'background.default', border: '1px solid', borderColor: 'divider' }}>
             <CardContent sx={{ p: 3 }}>
               <Typography variant="overline" color="text.secondary" sx={{ display: 'block', mb: 1 }}>
                 You · {date(thread.createdAt)}
@@ -65,7 +65,7 @@ const MessageThreadPage: FC<{ params: Promise<{ token: string }> }> = async ({ p
 
           {/* Replies (admin + client) */}
           {thread.replies?.map((r, i) => (
-            <Card key={i} sx={{ alignSelf: r.from === 'admin' ? 'flex-end' : 'flex-start', maxWidth: '85%', bgcolor: r.from === 'admin' ? '#0e0e0e' : '#fff', color: r.from === 'admin' ? '#f6f6f6' : 'text.primary', border: '1px solid #e7e7e7' }}>
+            <Card key={i} sx={{ alignSelf: r.from === 'admin' ? 'flex-end' : 'flex-start', maxWidth: '85%', bgcolor: r.from === 'admin' ? '#161616' : 'background.paper', color: r.from === 'admin' ? '#f6f6f6' : 'text.primary', border: '1px solid', borderColor: 'divider' }}>
               <CardContent sx={{ p: 2.5 }}>
                 <Typography variant="overline" sx={{ display: 'block', mb: 0.5, color: r.from === 'admin' ? '#f0523d' : 'text.secondary' }}>
                   {r.from === 'admin' ? 'Victor' : 'You'} · {date(r.createdAt)}

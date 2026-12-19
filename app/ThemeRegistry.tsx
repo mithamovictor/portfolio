@@ -20,12 +20,15 @@ interface ThemeModeContextValue {
   mode: PaletteMode;
   toggleMode: () => void;
   isDark: boolean;
+  /** True on /portal/* — theme is forced to light and the toggle is hidden. */
+  isPortal: boolean;
 }
 
 const ThemeModeContext = createContext<ThemeModeContextValue>({
   mode: 'light',
   toggleMode: () => {},
   isDark: false,
+  isPortal: false,
 });
 
 /** Hook for components that need the current mode / toggle (e.g. Header). */
@@ -41,14 +44,19 @@ export default function ThemeRegistry({ children }: { children: ReactNode }) {
   // applies the stored/system preference before the user can interact.
   const [mode, setMode] = useState<PaletteMode>('light');
 
-  // Hydrate preference from localStorage or the OS preference
+  // Hydrate preference from localStorage or the OS preference. Deferred via
+  // rAF so the first client render still matches the SSR'd light theme —
+  // avoids hydration mismatches and satisfies the no-sync-setState rule.
   useEffect(() => {
-    const stored = window.localStorage.getItem(STORAGE_KEY);
-    if (stored === 'dark' || stored === 'light') {
-      setMode(stored);
-    } else if (window.matchMedia('(prefers-color-scheme: dark)').matches) {
-      setMode('dark');
-    }
+    const id = window.requestAnimationFrame(() => {
+      const stored = window.localStorage.getItem(STORAGE_KEY);
+      if (stored === 'dark' || stored === 'light') {
+        setMode(stored);
+      } else if (window.matchMedia('(prefers-color-scheme: dark)').matches) {
+        setMode('dark');
+      }
+    });
+    return () => window.cancelAnimationFrame(id);
   }, []);
 
   // Reflect the effective mode on <html> for globals.css overrides
@@ -69,8 +77,13 @@ export default function ThemeRegistry({ children }: { children: ReactNode }) {
   const theme = useMemo(() => createAppTheme(effectiveMode), [effectiveMode]);
 
   const value = useMemo(
-    () => ({ mode: effectiveMode, toggleMode, isDark: effectiveMode === 'dark' }),
-    [effectiveMode, toggleMode],
+    () => ({
+      mode: effectiveMode,
+      toggleMode,
+      isDark: effectiveMode === 'dark',
+      isPortal: Boolean(isPortal),
+    }),
+    [effectiveMode, toggleMode, isPortal],
   );
 
   return (

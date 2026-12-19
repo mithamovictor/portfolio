@@ -34,5 +34,7 @@ RUN mkdir -p public
 COPY --from=builder /app/public* ./public/
 COPY --from=builder /app/.next ./.next
 
-EXPOSE 3000
-CMD ["pnpm", "start"]
+# Non-default public port (3100) — avoids exposing the app on :3000
+ENV PORT=3100
+EXPOSE 3100
+CMD ["pnpm", "start", "-p", "3100"]

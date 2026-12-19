@@ -1,5 +1,21 @@
-@import url('https://fonts.googleapis.com/css2?family=Tangerine:wght@400;700&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700;800&family=Roboto+Mono:wght@400;500;700&display=swap');
 
 html {
   scroll-behavior: smooth;
+}
+
+body {
+  background-color: #f6f6f6;
+}
+
+/* Subtle dot-grid texture used behind hero / section dividers (tamalsen-style) */
+.dot-grid {
+  background-image: radial-gradient(rgba(14, 14, 14, 0.08) 1px, transparent 1px);
+  background-size: 24px 24px;
+}
+
+/* Thin gradient divider between sections */
+.section-divider {
+  height: 1px;
+  background: linear-gradient(90deg, transparent, #c4c4c4, transparent);
 }

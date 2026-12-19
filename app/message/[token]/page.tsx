@@ -1,0 +1,86 @@
+import { FC } from 'react';
+import Box from '@mui/material/Box';
+import Button from '@mui/material/Button';
+import Card from '@mui/material/Card';
+import CardContent from '@mui/material/CardContent';
+import Container from '@mui/material/Container';
+import Typography from '@mui/material/Typography';
+import connectDB from '@/lib/db';
+import { ContactMessage } from '@/lib/models';
+import ThreadReplyBox from '@/app/message/[token]/ThreadReplyBox';
+
+/**
+ * Public conversation thread — accessed via the unguessable token link
+ * sent to the contact form submitter. Lets them read replies and respond
+ * (two-way messaging without needing an account).
+ */
+const MessageThreadPage: FC<{ params: Promise<{ token: string }> }> = async ({ params }) => {
+  const { token } = await params;
+
+  let thread = null;
+  try {
+    await connectDB();
+    thread = await ContactMessage.findOne({ token: /^[a-f0-9]{48}$/.test(token) ? token : '' }).lean();
+  } catch (e) {
+    console.error('Thread page error:', e);
+  }
+
+  if (!thread) {
+    return (
+      <Box sx={{ py: { xs: 8, md: 14 }, textAlign: 'center' }}>
+        <Container maxWidth="sm">
+          <Typography variant="h5" sx={{ fontWeight: 700, mb: 1 }}>Thread not found</Typography>
+          <Typography color="text.secondary" sx={{ mb: 3 }}>
+            This link is invalid or has expired. If you submitted the contact form, check your email for the correct link.
+          </Typography>
+          <Button component="a" href="/contact" variant="contained">Back to contact</Button>
+        </Container>
+      </Box>
+    );
+  }
+
+  const date = (d: Date | string) =>
+    new Date(d).toLocaleString('en-KE', { dateStyle: 'medium', timeStyle: 'short' });
+
+  return (
+    <Box sx={{ py: { xs: 6, md: 10 } }}>
+      <Container maxWidth="md">
+        <Typography variant="overline" color="primary.main">{'//'} conversation</Typography>
+        <Typography variant="h4" sx={{ fontWeight: 800, mb: 1 }}>Your message thread</Typography>
+        <Typography color="text.secondary" sx={{ mb: 4 }}>
+          Conversation with Victor Mithamo · started {date(thread.createdAt)}
+        </Typography>
+
+        {/* Thread bubbles */}
+        <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2, mb: 4 }}>
+          {/* Original message */}
+          <Card sx={{ bgcolor: '#f6f6f6', border: '1px solid #e7e7e7' }}>
+            <CardContent sx={{ p: 3 }}>
+              <Typography variant="overline" color="text.secondary" sx={{ display: 'block', mb: 1 }}>
+                You · {date(thread.createdAt)}
+              </Typography>
+              <Typography sx={{ whiteSpace: 'pre-wrap' }}>{thread.message}</Typography>
+            </CardContent>
+          </Card>
+
+          {/* Replies (admin + client) */}
+          {thread.replies?.map((r, i) => (
+            <Card key={i} sx={{ alignSelf: r.from === 'admin' ? 'flex-end' : 'flex-start', maxWidth: '85%', bgcolor: r.from === 'admin' ? '#0e0e0e' : '#fff', color: r.from === 'admin' ? '#f6f6f6' : 'text.primary', border: '1px solid #e7e7e7' }}>
+              <CardContent sx={{ p: 2.5 }}>
+                <Typography variant="overline" sx={{ display: 'block', mb: 0.5, color: r.from === 'admin' ? '#f0523d' : 'text.secondary' }}>
+                  {r.from === 'admin' ? 'Victor' : 'You'} · {date(r.createdAt)}
+                </Typography>
+                <Typography sx={{ whiteSpace: 'pre-wrap' }}>{r.body}</Typography>
+              </CardContent>
+            </Card>
+          ))}
+        </Box>
+
+        {/* Reply box — posts to /api/threads/[token]/reply */}
+        <ThreadReplyBox token={token} />
+      </Container>
+    </Box>
+  );
+};
+
+export default MessageThreadPage;

@@ -1,0 +1,126 @@
+name: portfolio
+
+# Production template — DO NOT use directly.
+# The deploy pipeline replaces every placeholder below with a value from
+# secrets/variables, then renames this file to docker-compose.yml.
+#
+# Public exposure rules (non-default ports only):
+#   • web app        → __WEB_PORT__:3100 inside container (map to 443 via proxy)
+#   • MongoDB        → internal only (no host port — use the GUI or a tunnel)
+#   • Mongo Express  → __MONGO_EXPRESS_PORT__:8081 (web GUI)
+#   • RustFS GUI     → __RUSTFS_CONSOLE_PORT__:9100
+#   • RustFS S3      → internal to the compose network only
+
+x-health: &health
+  interval: 10s
+  timeout: 5s
+  retries: 10
+  start_period: 20s
+
+services:
+  web:
+    container_name: pf_web
+    build: .
+    restart: always
+    ports:
+      - '__WEB_PORT__:3100'
+    environment:
+      NODE_ENV: production
+      PORT: '3100'
+      NEXT_PUBLIC_SITE_URL: __NEXT_PUBLIC_SITE_URL__
+      MONGODB_URI: __MONGODB_URI__
+      JWT_SECRET: __JWT_SECRET__
+      ADMIN_EMAIL: __ADMIN_EMAIL__
+      ADMIN_PASSWORD: __ADMIN_PASSWORD__
+      PORTFOLIO_OWNER_EMAIL: __PORTFOLIO_OWNER_EMAIL__
+      BREVO_API_KEY: __BREVO_API_KEY__
+      BREVO_FROM_EMAIL: __BREVO_FROM_EMAIL__
+      BREVO_FROM_NAME: __BREVO_FROM_NAME__
+      DEV_TO_API_URL: __DEV_TO_API_URL__
+      DEV_TO_API_KEY: __DEV_TO_API_KEY__
+      PAYSTACK_SECRET_KEY: __PAYSTACK_SECRET_KEY__
+      RUSTFS_S3_ENDPOINT: http://rustfs:9000
+      RUSTFS_ACCESS_KEY: __S3_ACCESS_KEY__
+      RUSTFS_SECRET_KEY: __S3_SECRET_KEY__
+      RUSTFS_BUCKET: __S3_BUCKET__
+      NEXT_PUBLIC_CALENDLY_URL: __NEXT_PUBLIC_CALENDLY_URL__
+    depends_on:
+      mongo:
+        condition: service_healthy
+      storage-init:
+        condition: service_completed_successfully
+
+  # ── MongoDB — self-hosted document store ──────────────────────────────────
+  mongo:
+    container_name: pf_mongo
+    image: mongo:7
+    restart: always
+    environment:
+      MONGO_INITDB_ROOT_USERNAME: __MONGO_USER__
+      MONGO_INITDB_ROOT_PASSWORD: __MONGO_PASSWORD__
+      MONGO_INITDB_DATABASE: __MONGO_DB__
+    # No `ports:` — MongoDB is internal to the compose network only.
+    # External access goes through Mongo Express or an SSH tunnel.
+    volumes:
+      - mongo_data:/data/db
+    healthcheck:
+      <<: *health
+      test: ['CMD-SHELL', 'mongosh --quiet --eval "db.adminCommand({ ping: 1 })" "mongodb://$$MONGO_INITDB_ROOT_USERNAME:$$MONGO_INITDB_ROOT_PASSWORD@localhost:27017/admin?authSource=admin" >/dev/null 2>&1 || exit 1']
+
+  # ── Mongo Express — web GUI for browsing the DB ───────────────────────────
+  mongo-express:
+    container_name: pf_mongo_express
+    image: mongo-express:latest
+    restart: always
+    environment:
+      ME_CONFIG_MONGODB_URL: mongodb://__MONGO_USER__:__MONGO_PASSWORD__@mongo:27017/?authSource=admin
+      ME_CONFIG_BASICAUTH_USERNAME: __MONGO_USER__
+      ME_CONFIG_BASICAUTH_PASSWORD: __MONGO_PASSWORD__
+      ME_CONFIG_SITE_TITLE: Portfolio DB
+    ports:
+      - '__MONGO_EXPRESS_PORT__:8081'
+    depends_on:
+      mongo:
+        condition: service_healthy
+
+  rustfs:
+    container_name: pf_rustfs
+    image: rustfs/rustfs:latest
+    restart: always
+    command: /data
+    environment:
+      RUSTFS_ACCESS_KEY: __S3_ACCESS_KEY__
+      RUSTFS_SECRET_KEY: __S3_SECRET_KEY__
+      RUSTFS_ADDRESS: ':9000'
+      RUSTFS_CONSOLE_ADDRESS: ':9100'
+      RUSTFS_CONSOLE_ENABLE: 'true'
+    ports:
+      # S3 API: no host port — internal only
+      - '__RUSTFS_CONSOLE_PORT__:9100'
+    volumes:
+      - rustfs_data:/data
+    healthcheck:
+      <<: *health
+      test: ['CMD-SHELL', 'wget -q -O /dev/null http://localhost:9000/health || exit 1']
+
+  storage-init:
+    container_name: pf_storage_init
+    image: amazon/aws-cli:latest
+    restart: on-failure
+    depends_on:
+      rustfs:
+        condition: service_healthy
+    environment:
+      AWS_ACCESS_KEY_ID: __S3_ACCESS_KEY__
+      AWS_SECRET_ACCESS_KEY: __S3_SECRET_KEY__
+      AWS_DEFAULT_REGION: __S3_REGION__
+      AWS_ENDPOINT_URL: http://rustfs:9000
+      BUCKET: __S3_BUCKET__
+    entrypoint: ['/bin/sh', '-ec']
+    command:
+      - |
+        until aws s3api head-bucket --bucket "$$BUCKET" || aws s3 mb "s3://$$BUCKET"; do sleep 5; done
+
+volumes:
+  mongo_data:
+  rustfs_data:

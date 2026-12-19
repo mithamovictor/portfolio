@@ -4,36 +4,39 @@ import { FC, useState, useMemo, ElementType } from 'react';
 import Image from 'next/image';
 import OpenInNewIcon from '@mui/icons-material/OpenInNew';
 import CloseIcon from '@mui/icons-material/Close';
+import DownloadIcon from '@mui/icons-material/Download';
+import CodeIcon from '@mui/icons-material/Code';
 import Box from '@mui/material/Box';
-import IconButton from '@mui/material/IconButton';
-import Stack from '@mui/material/Stack';
-import Typography from '@mui/material/Typography';
+import Button from '@mui/material/Button';
+import Chip from '@mui/material/Chip';
 import Dialog from '@mui/material/Dialog';
 import DialogContent from '@mui/material/DialogContent';
 import Grid from '@mui/material/Grid';
-import Button from '@mui/material/Button';
+import IconButton from '@mui/material/IconButton';
+import Stack from '@mui/material/Stack';
 import Tooltip from '@mui/material/Tooltip';
+import Typography from '@mui/material/Typography';
 
-// Tech Icons
+// Tech icons for the stack chips in the project dialog
 import { FaJava, FaReact, FaNodeJs, FaPhp, FaLaravel, FaWordpress, FaJs, FaHtml5, FaCss3Alt } from 'react-icons/fa';
-import { SiSpringboot, SiPostgresql, SiMysql, SiSocketdotio, SiJquery, SiJavascript } from 'react-icons/si';
-import { MdVideoLibrary, MdCode } from 'react-icons/md';
-
+import { SiSpringboot, SiPostgresql, SiMysql, SiSocketdotio, SiJquery, SiJavascript, SiNextdotjs, SiTypescript, SiDocker, SiKubernetes, SiMongodb, SiRedis } from 'react-icons/si';
+import { MdCode, MdVideoLibrary } from 'react-icons/md';
 import { IconType } from 'react-icons';
-import { SxProps, Theme } from '@mui/material/styles';
-import { StaticImport } from 'next/dist/shared/lib/get-img-props';
-import { surfaceElevated } from '@/app/constants';
 
-interface IconProps {
-  sx?: SxProps<Theme>;
-}
-
-const techIconMap: Record<string, IconType | ElementType<IconProps>> = {
+// Maps stack keywords (lowercased) to icon components for the tech row
+const techIconMap: Record<string, IconType | ElementType<{ size?: number | string }>> = {
   java: FaJava,
   'spring boot': SiSpringboot,
   react: FaReact,
+  'next.js': SiNextdotjs,
+  nextjs: SiNextdotjs,
+  typescript: SiTypescript,
   postgresql: SiPostgresql,
+  mongodb: SiMongodb,
   mysql: SiMysql,
+  redis: SiRedis,
+  docker: SiDocker,
+  kubernetes: SiKubernetes,
   'node.js': FaNodeJs,
   'socket.io': SiSocketdotio,
   php: FaPhp,
@@ -57,221 +60,202 @@ const getTechIcon = (tech: string) => {
   return MdCode;
 };
 
-const PortfolioItem: FC<{
-  link: string;
+interface PortfolioItemProps {
+  _id?: { toString(): string };
   title: string;
   year: string;
-  image: string | StaticImport;
+  image: string;
   problem: string;
   solution: string;
   stack: string;
   outcome: string;
-}> = ({ link, title, year, image, problem, solution, stack, outcome }) => {
+  link: string;
+  downloadable?: boolean;
+  price?: number;
+}
+
+/**
+ * Single project card. Clicking opens a detail Dialog with problem /
+ * solution / outcome and the tech stack. Projects flagged `downloadable`
+ * get a "Get the code" button pointing at the /download page.
+ */
+const PortfolioItem: FC<PortfolioItemProps> = ({
+  title,
+  year,
+  image,
+  problem,
+  solution,
+  stack,
+  outcome,
+  link,
+  downloadable,
+  price,
+}) => {
   const [open, setOpen] = useState(false);
 
-  const handleOpen = () => setOpen(true);
-  const handleClose = () => setOpen(false);
-
-  const stackIcons = useMemo(() => {
-    return stack.split(',').map((s) => ({
-      name: s.trim(),
-      Icon: getTechIcon(s) as ElementType<IconProps>,
-    }));
-  }, [stack]);
+  // Parse the comma-separated stack string into icon + label pairs once
+  const stackIcons = useMemo(
+    () =>
+      stack
+        .split(',')
+        .map((s) => s.trim())
+        .filter(Boolean)
+        .map((name) => ({ name, Icon: getTechIcon(name) as ElementType<{ size?: number | string }> })),
+    [stack],
+  );
 
   return (
     <>
+      {/* Card — image with hover overlay revealing the title */}
       <Box
-        onClick={handleOpen}
+        onClick={() => setOpen(true)}
         sx={{
           cursor: 'pointer',
           position: 'relative',
-          borderRadius: 4,
+          borderRadius: 3,
           overflow: 'hidden',
           aspectRatio: '16/10',
-          bgcolor: '#16213e',
-          transition: 'transform 0.5s cubic-bezier(0.4, 0, 0.2, 1)',
+          bgcolor: '#e7e7e7',
+          border: '1px solid #e7e7e7',
+          transition: 'transform 0.35s ease, box-shadow 0.35s ease',
           '&:hover': {
-            transform: 'scale(1.02)',
-            '& .overlay': {
-              opacity: 1,
-            },
-            '& .project-image': {
-              transform: 'scale(1.1)',
-            },
+            transform: 'translateY(-4px)',
+            boxShadow: '0 16px 40px rgba(14,14,14,0.12)',
+            '& .overlay': { opacity: 1 },
+            '& .project-image': { transform: 'scale(1.06)' },
           },
         }}
       >
-        <Box sx={{ width: '100%', height: '100%', position: 'relative' }}>
-          <Image
-            src={image}
-            alt={title}
-            fill
-            className="project-image"
-            style={{ objectFit: 'cover', transition: 'transform 0.5s ease' }}
-          />
-        </Box>
-
-        {/* Overlay on hover */}
+        <Image
+          src={image || '/images/logo/vic_logo_4.png'}
+          alt={title}
+          fill
+          className="project-image"
+          style={{ objectFit: 'cover', transition: 'transform 0.5s ease' }}
+        />
+        {/* Hover overlay */}
         <Box
           className="overlay"
           sx={{
             position: 'absolute',
-            top: 0,
-            left: 0,
-            width: '100%',
-            height: '100%',
-            bgcolor: 'rgba(26, 26, 46, 0.85)',
+            inset: 0,
+            bgcolor: 'rgba(14,14,14,0.82)',
             display: 'flex',
             flexDirection: 'column',
             justifyContent: 'center',
             alignItems: 'center',
-            p: 4,
+            p: 3,
             opacity: 0,
             transition: 'opacity 0.3s ease',
             textAlign: 'center',
           }}
         >
-          <Typography variant="h5" sx={{ color: '#ffffff', fontWeight: 700, mb: 1 }}>
+          <Typography variant="h6" sx={{ color: '#fff', fontWeight: 700, mb: 0.5 }}>
             {title}
           </Typography>
-          <Typography variant="body2" sx={{ color: 'primary.main', fontWeight: 600, mb: 2 }}>
+          <Typography variant="body2" sx={{ color: '#f0523d', fontWeight: 600, mb: 2 }}>
             {year}
           </Typography>
-          <Button
-            variant="contained"
-            size="small"
-            sx={{
-              borderRadius: 50,
-              textTransform: 'none',
-              px: 3,
-            }}
-          >
+          <Button variant="contained" size="small" sx={{ borderRadius: 50, textTransform: 'none', px: 3 }}>
             View Details
           </Button>
         </Box>
+        {/* Downloadable badge — always visible so visitors spot paid code */}
+        {downloadable && (
+          <Chip
+            icon={<CodeIcon sx={{ fontSize: 16 }} />}
+            label={price && price > 0 ? `Code · KES ${price}` : 'Free Code'}
+            size="small"
+            sx={{
+              position: 'absolute',
+              top: 12,
+              right: 12,
+              bgcolor: 'rgba(255,255,255,0.95)',
+              color: '#0e0e0e',
+              fontWeight: 600,
+            }}
+          />
+        )}
       </Box>
 
-      <Dialog
-        open={open}
-        onClose={handleClose}
-        maxWidth="md"
-        fullWidth
-        PaperProps={{
-          sx: {
-            bgcolor: 'background.paper',
-            backgroundImage: 'none',
-            borderRadius: 6,
-            overflow: 'hidden',
-          },
-        }}
-      >
+      {/* Detail dialog */}
+      <Dialog open={open} onClose={() => setOpen(false)} maxWidth="md" fullWidth>
         <IconButton
-          onClick={handleClose}
-          sx={{
-            position: 'absolute',
-            right: 8,
-            top: 8,
-            color: 'text.secondary',
-            zIndex: 1,
-            bgcolor: 'rgba(0,0,0,0.3)',
-            '&:hover': { bgcolor: 'rgba(0,0,0,0.5)' },
-          }}
+          onClick={() => setOpen(false)}
+          aria-label="close"
+          sx={{ position: 'absolute', right: 8, top: 8, zIndex: 1, color: 'text.secondary', bgcolor: 'rgba(0,0,0,0.06)' }}
         >
           <CloseIcon />
         </IconButton>
-        <DialogContent sx={{ p: 0, overflow: 'hidden' }}>
+        <DialogContent sx={{ p: 0 }}>
           <Grid container>
+            {/* Left: project image */}
             <Grid size={{ xs: 12, md: 6 }}>
               <Box
                 sx={{
                   display: 'flex',
-                  height: { xs: 240, md: '100%' },
-                  minHeight: { md: 400 },
+                  height: { xs: 220, md: '100%' },
+                  minHeight: { md: 380 },
                   alignItems: 'center',
                   justifyContent: 'center',
-                  bgcolor: surfaceElevated,
-                  p: 4,
+                  bgcolor: '#f6f6f6',
+                  p: 3,
                 }}
               >
-                <Image
-                  src={image}
-                  alt={title}
-                  style={{
-                    maxWidth: '100%',
-                    height: 'auto',
-                    maxHeight: '100%',
-                    objectFit: 'contain',
-                  }}
-                />
+                <Box sx={{ position: 'relative', width: '100%', height: { xs: 180, md: 280 } }}>
+                  <Image src={image || '/images/logo/vic_logo_4.png'} alt={title} fill style={{ objectFit: 'contain' }} />
+                </Box>
               </Box>
             </Grid>
+
+            {/* Right: details */}
             <Grid size={{ xs: 12, md: 6 }}>
               <Box sx={{ p: { xs: 3, md: 4 }, height: '100%', display: 'flex', flexDirection: 'column' }}>
                 <Box sx={{ flexGrow: 1 }}>
-                  <Typography
-                    variant="h4"
-                    sx={{ fontWeight: 800, color: 'primary.main', letterSpacing: '-1px', mb: 1 }}
-                  >
+                  <Typography variant="h5" sx={{ fontWeight: 800, letterSpacing: '-0.5px', mb: 1, color: 'primary.main' }}>
                     {title}
                   </Typography>
-                  <Stack direction="row" spacing={2} alignItems="center" sx={{ mb: 3 }}>
-                    <Typography
-                      variant="subtitle2"
-                      sx={{ color: 'text.secondary', fontWeight: 600, textTransform: 'uppercase', letterSpacing: 1 }}
-                    >
+                  <Stack direction="row" spacing={1.5} sx={{ alignItems: 'center', mb: 3 }}>
+                    <Typography variant="overline" color="text.secondary">
                       {year}
                     </Typography>
-                    <Box sx={{ width: 1, height: 20, borderLeft: '1px solid rgba(148, 163, 184, 0.3)' }} />
-                    <Stack direction="row" spacing={1.5}>
-                      {stackIcons.map(({ name, Icon }, index) => (
-                        <Tooltip key={index} title={name} arrow>
-                          <Icon sx={{ fontSize: 20, color: 'primary.main', opacity: 0.8, '&:hover': { opacity: 1 } }} />
+                    <Box sx={{ width: 1, height: 18, borderLeft: '1px solid #e7e7e7' }} />
+                    {/* Tech stack icons with tooltips */}
+                    <Stack direction="row" spacing={1}>
+                      {stackIcons.map(({ name, Icon }, i) => (
+                        <Tooltip key={i} title={name} arrow>
+                          <Box component="span" sx={{ color: 'primary.main', display: 'inline-flex' }}>
+                            <Icon size={18} />
+                          </Box>
                         </Tooltip>
                       ))}
                     </Stack>
                   </Stack>
 
-                  <Stack spacing={3}>
-                    <Box>
-                      <Typography
-                        variant="overline"
-                        sx={{ color: 'primary.main', fontWeight: 700, display: 'block', mb: 0.5 }}
-                      >
-                        The Problem
-                      </Typography>
-                      <Typography variant="body2" sx={{ color: 'text.secondary', lineHeight: 1.6 }}>
-                        {problem}
-                      </Typography>
-                    </Box>
-
-                    <Box>
-                      <Typography
-                        variant="overline"
-                        sx={{ color: 'primary.main', fontWeight: 700, display: 'block', mb: 0.5 }}
-                      >
-                        The Solution
-                      </Typography>
-                      <Typography variant="body2" sx={{ color: 'text.secondary', lineHeight: 1.6 }}>
-                        {solution}
-                      </Typography>
-                    </Box>
-
-                    <Box>
-                      <Typography
-                        variant="overline"
-                        sx={{ color: 'primary.main', fontWeight: 700, display: 'block', mb: 0.5 }}
-                      >
-                        Key Outcome
-                      </Typography>
-                      <Typography variant="body2" sx={{ color: 'text.secondary', lineHeight: 1.6 }}>
-                        {outcome}
-                      </Typography>
-                    </Box>
+                  {/* Problem / solution / outcome sections */}
+                  <Stack spacing={2.5}>
+                    {[
+                      { label: 'The Problem', text: problem },
+                      { label: 'The Solution', text: solution },
+                      { label: 'Key Outcome', text: outcome },
+                    ]
+                      .filter((s) => s.text)
+                      .map((s) => (
+                        <Box key={s.label}>
+                          <Typography variant="overline" color="primary.main" sx={{ display: 'block', mb: 0.5 }}>
+                            {s.label}
+                          </Typography>
+                          <Typography variant="body2" color="text.secondary" sx={{ lineHeight: 1.65 }}>
+                            {s.text}
+                          </Typography>
+                        </Box>
+                      ))}
                   </Stack>
                 </Box>
-                {link && link !== '#' && (
-                  <Box sx={{ mt: 4 }}>
+
+                {/* Actions: live project link + code download */}
+                <Stack direction="row" spacing={1.5} sx={{ mt: 4 }}>
+                  {link && link !== '#' && (
                     <Button
                       variant="contained"
                       component="a"
@@ -280,12 +264,23 @@ const PortfolioItem: FC<{
                       rel="noopener noreferrer"
                       endIcon={<OpenInNewIcon />}
                       fullWidth
-                      sx={{ py: 1.5, fontWeight: 700 }}
                     >
                       Launch Project
                     </Button>
-                  </Box>
-                )}
+                  )}
+                  {downloadable && (
+                    <Button
+                      variant="outlined"
+                      component="a"
+                      href="/download"
+                      startIcon={<DownloadIcon />}
+                      fullWidth
+                      sx={{ borderColor: '#c4c4c4', color: '#0e0e0e', '&:hover': { borderColor: 'primary.main', color: 'primary.main' } }}
+                    >
+                      Get the Code
+                    </Button>
+                  )}
+                </Stack>
               </Box>
             </Grid>
           </Grid>

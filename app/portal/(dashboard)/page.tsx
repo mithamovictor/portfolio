@@ -1,0 +1,72 @@
+import { FC } from 'react';
+import Box from '@mui/material/Box';
+import Card from '@mui/material/Card';
+import CardContent from '@mui/material/CardContent';
+import Grid from '@mui/material/Grid';
+import Typography from '@mui/material/Typography';
+import WorkIcon from '@mui/icons-material/Work';
+import MailIcon from '@mui/icons-material/Mail';
+import DownloadIcon from '@mui/icons-material/Download';
+import PaidIcon from '@mui/icons-material/Paid';
+import connectDB from '@/lib/db';
+import { Project, ContactMessage, Purchase } from '@/lib/models';
+import { seedIfEmpty } from '@/lib/models';
+
+/**
+ * Portal overview — dashboard counters pulled straight from MongoDB.
+ */
+const PortalHome: FC = async () => {
+  let stats = { projects: 0, messages: 0, unread: 0, purchases: 0, revenue: 0 };
+  try {
+    await connectDB();
+    await seedIfEmpty();
+    const [projects, messages, unread, purchases, paidAgg] = await Promise.all([
+      Project.countDocuments(),
+      ContactMessage.countDocuments(),
+      ContactMessage.countDocuments({ read: false }),
+      Purchase.countDocuments({ status: 'paid' }),
+      Purchase.aggregate([{ $match: { status: 'paid' } }, { $group: { _id: null, total: { $sum: '$amount' } } }]),
+    ]);
+    stats = {
+      projects,
+      messages,
+      unread,
+      purchases,
+      revenue: paidAgg[0]?.total ?? 0,
+    };
+  } catch (e) {
+    console.error('Portal stats error:', e);
+  }
+
+  const cards = [
+    { label: 'Projects', value: stats.projects, icon: <WorkIcon color="primary" /> },
+    { label: 'Messages', value: stats.messages, icon: <MailIcon color="primary" /> },
+    { label: 'Unread', value: stats.unread, icon: <MailIcon color="warning" /> },
+    { label: 'Paid orders', value: stats.purchases, icon: <PaidIcon color="success" /> },
+    { label: 'Revenue (KES)', value: stats.revenue.toLocaleString(), icon: <DownloadIcon color="secondary" /> },
+  ];
+
+  return (
+    <Box>
+      <Typography variant="h5" sx={{ fontWeight: 800, mb: 0.5 }}>Overview</Typography>
+      <Typography color="text.secondary" sx={{ mb: 4 }}>Portfolio at a glance.</Typography>
+      <Grid container spacing={2.5}>
+        {cards.map((c) => (
+          <Grid key={c.label} size={{ xs: 12, sm: 6, md: 4 }}>
+            <Card>
+              <CardContent sx={{ p: 3, display: 'flex', alignItems: 'center', gap: 2 }}>
+                {c.icon}
+                <Box>
+                  <Typography variant="h4" sx={{ fontWeight: 800, lineHeight: 1 }}>{c.value}</Typography>
+                  <Typography variant="caption" color="text.secondary">{c.label}</Typography>
+                </Box>
+              </CardContent>
+            </Card>
+          </Grid>
+        ))}
+      </Grid>
+    </Box>
+  );
+};
+
+export default PortalHome;

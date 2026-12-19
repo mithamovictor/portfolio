@@ -1,89 +1,73 @@
-'use client';
-
-import { FC, useRef } from 'react';
-import { useFormStatus } from 'react-dom';
-import SendIcon from '@mui/icons-material/Send';
+import { FC } from 'react';
 import Box from '@mui/material/Box';
 import Button from '@mui/material/Button';
-import CircularProgress from '@mui/material/CircularProgress';
+import Card from '@mui/material/Card';
+import CardContent from '@mui/material/CardContent';
 import Container from '@mui/material/Container';
 import Grid from '@mui/material/Grid';
-import TextField from '@mui/material/TextField';
 import Typography from '@mui/material/Typography';
 import EventAvailableIcon from '@mui/icons-material/EventAvailable';
-import { submitContactForm } from '@/app/actions/ContactFormAction';
+import ContactForm from '@/app/components/ContactForm';
 import SectionHeading from '@/app/components/SectionHeading';
+import { getSiteContent } from '@/lib/content';
 
-const ContactFormSubmitButton: FC = () => {
-  const { pending } = useFormStatus();
-  return (
-    <Button
-      type="submit"
-      variant="contained"
-      disabled={pending}
-      startIcon={pending ? <CircularProgress size={18} color="inherit" /> : <SendIcon />}
-    >
-      {pending ? 'Sending...' : 'Send'}
-    </Button>
-  );
-};
+/**
+ * Contact page — Calendly booking card + message form. Submissions are
+ * stored in MongoDB and trigger notification + auto-reply emails with a
+ * private thread link for two-way communication.
+ */
+const ContactPage: FC = async () => {
+  const content = await getSiteContent();
 
-const Contact: FC = () => {
-  const ref = useRef<HTMLFormElement>(null);
   return (
-    <Box py={{ xs: 6, sm: 8 }}>
-      <Container maxWidth="md">
-        <SectionHeading title="Contact" subtitle="Book a consultation or send a message" />
-        <Grid container spacing={8}>
+    <Box sx={{ py: { xs: 6, md: 10 } }}>
+      <Container maxWidth="lg">
+        <SectionHeading
+          label="contact"
+          title="Let's talk"
+          subtitle="Book a free consultation or send a message — whichever works for you."
+        />
+        <Grid container spacing={4}>
+          {/* Calendly booking card */}
           <Grid size={{ xs: 12, md: 5 }}>
-            <Box sx={{ bgcolor: 'background.paper', p: 4, borderRadius: 4, height: '100%' }}>
-              <Typography variant="h5" sx={{ fontWeight: 700, mb: 3, color: 'primary.main' }}>
-                Free Consultation
-              </Typography>
-              <Typography variant="body1" sx={{ mb: 4, color: 'text.secondary', lineHeight: 1.7 }}>
-                Looking to discuss a new project, legacy system modernization, or a code audit? Book a free 30-minute
-                consultation directly in my calendar.
-              </Typography>
-              <Button
-                variant="contained"
-                fullWidth
-                size="large"
-                startIcon={<EventAvailableIcon />}
-                href="https://calendly.com/hello-mithamo/30min"
-                target="_blank"
-                sx={{ py: 2, fontWeight: 700 }}
-              >
-                Schedule on Calendly
-              </Button>
-            </Box>
+            <Card sx={{ height: '100%' }}>
+              <CardContent sx={{ p: 4 }}>
+                <Typography variant="h6" sx={{ fontWeight: 700, mb: 2, color: 'primary.main' }}>
+                  Book a free consultation
+                </Typography>
+                <Typography variant="body2" color="text.secondary" sx={{ mb: 3.5, lineHeight: 1.7 }}>
+                  30 minutes on Calendly — discuss your project, get honest technical advice, and a clear path
+                  forward. No obligation.
+                </Typography>
+                <Button
+                  variant="contained"
+                  fullWidth
+                  size="large"
+                  startIcon={<EventAvailableIcon />}
+                  href={content.calendlyUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  sx={{ py: 1.5, fontWeight: 700 }}
+                >
+                  Schedule on Calendly
+                </Button>
+                <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mt: 2, textAlign: 'center' }}>
+                  Prefer email? Use the form — I reply within 24 hours.
+                </Typography>
+              </CardContent>
+            </Card>
           </Grid>
+
+          {/* Message form */}
           <Grid size={{ xs: 12, md: 7 }}>
-            <Box
-              component="form"
-              ref={ref}
-              action={async (formData) => {
-                await submitContactForm(formData);
-                ref.current?.reset();
-              }}
-            >
-              <Grid container spacing={3}>
-                <Grid size={{ xs: 12, md: 6 }}>
-                  <TextField fullWidth name="firstName" label="First Name" required />
-                </Grid>
-                <Grid size={{ xs: 12, md: 6 }}>
-                  <TextField fullWidth name="lastName" label="Last Name" required />
-                </Grid>
-                <Grid size={{ xs: 12 }}>
-                  <TextField fullWidth name="email" label="Email" type="email" required />
-                </Grid>
-                <Grid size={{ xs: 12 }}>
-                  <TextField fullWidth name="message" label="Message" multiline rows={6} required />
-                </Grid>
-                <Grid size={{ xs: 12 }}>
-                  <ContactFormSubmitButton />
-                </Grid>
-              </Grid>
-            </Box>
+            <Card sx={{ height: '100%' }}>
+              <CardContent sx={{ p: { xs: 3, md: 4 } }}>
+                <Typography variant="h6" sx={{ fontWeight: 700, mb: 3 }}>
+                  Send a message
+                </Typography>
+                <ContactForm />
+              </CardContent>
+            </Card>
           </Grid>
         </Grid>
       </Container>
@@ -91,4 +75,4 @@ const Contact: FC = () => {
   );
 };
 
-export default Contact;
+export default ContactPage;

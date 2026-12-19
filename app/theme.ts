@@ -1,45 +1,166 @@
-import { createTheme } from '@mui/material/styles';
+import { createTheme, PaletteMode } from '@mui/material/styles';
 
-export const theme = createTheme({
-  palette: {
-    mode: 'dark',
-    primary: { main: '#ffb703', dark: '#e5a503', contrastText: '#000000' },
-    secondary: { main: '#2ec4b6' },
-    background: { default: '#16213e', paper: '#0f3460' },
-    text: { primary: '#F8FAFC', secondary: '#94A3B8' },
-    divider: 'rgba(15, 52, 96, 0.5)',
-  },
-  typography: {
-    fontFamily: '"Inter", "Sora", system-ui, sans-serif',
-    h1: { fontWeight: 800, fontFamily: '"Sora", sans-serif', color: '#ffb703' },
-    h2: { fontWeight: 700, fontFamily: '"Sora", sans-serif', color: '#ffb703' },
-    h3: { fontWeight: 700, fontFamily: '"Sora", sans-serif', color: '#ffb703' },
-    h4: { fontWeight: 700, fontFamily: '"Sora", sans-serif', color: '#ffb703' },
-    h5: { fontWeight: 600, fontFamily: '"Sora", sans-serif', color: '#ffb703' },
-    h6: { fontWeight: 600, fontFamily: '"Sora", sans-serif', color: '#ffb703' },
-    overline: { letterSpacing: '2px', fontWeight: 500, fontFamily: '"Inter", sans-serif' },
-    button: { textTransform: 'none', fontWeight: 600 },
-  },
-  components: {
-    MuiCssBaseline: {
-      styleOverrides: { '::selection': { backgroundColor: 'rgba(255, 183, 3, 0.3)', color: '#000000' } },
+/**
+ * Theme inspired by devonstank.com:
+ * - Light: off-white background (#f6f6f6), near-black text, coral primary
+ * - Dark: near-black background, off-white text, same coral/blue accents
+ * - Poppins typography + Roboto Mono overlines
+ *
+ * createAppTheme(mode) is called by ThemeRegistry whenever the user toggles
+ * the theme; the /portal admin area is always forced to light mode.
+ */
+export function createAppTheme(mode: PaletteMode) {
+  const isDark = mode === 'dark';
+
+  return createTheme({
+    palette: {
+      mode,
+      primary: {
+        main: '#f0523d', // coral red — primary accent / CTAs (same in both modes)
+        dark: '#d63e2b',
+        light: '#f47a68',
+        contrastText: '#ffffff',
+      },
+      secondary: {
+        main: '#00b2ff', // bright blue — secondary accent (same in both modes)
+        dark: '#0090d6',
+        light: '#4dc3ff',
+        contrastText: isDark ? '#0e0e0e' : '#0e0e0e',
+      },
+      background: isDark
+        ? {
+            default: '#0e0e0e', // page background
+            paper: '#1a1a1a', // cards / raised surfaces
+          }
+        : {
+            default: '#f6f6f6',
+            paper: '#ffffff',
+          },
+      text: isDark
+        ? {
+            primary: '#f2f2f2',
+            secondary: '#a8a8a8',
+          }
+        : {
+            primary: '#0e0e0e',
+            secondary: '#4a5464',
+          },
+      divider: isDark ? '#2a2a2a' : '#e7e7e7',
+      grey: isDark
+        ? {
+            50: '#1a1a1a',
+            100: '#222222',
+            200: '#2a2a2a',
+            300: '#3a3a3a',
+            400: '#555555',
+            500: '#797979',
+            600: '#a8a8a8',
+            700: '#c4c4c4',
+            800: '#e0e0e0',
+            900: '#f2f2f2',
+          }
+        : {
+            50: '#f6f6f6',
+            100: '#ededed',
+            200: '#e4e4e4',
+            300: '#c4c4c4',
+            400: '#afafaf',
+            500: '#797979',
+            600: '#6e6e6e',
+            700: '#4a5464',
+            800: '#3e3e3e',
+            900: '#272727',
+          },
+      success: { main: '#2e9e5b' },
+      warning: { main: '#e8a13d' },
+      error: { main: '#cf2e2e' },
     },
-    MuiCard: {
-      styleOverrides: {
-        root: {
-          borderRadius: 16,
-          border: '1px solid rgba(15, 52, 96, 0.3)',
-          backgroundImage: 'none',
-          backgroundColor: '#0f3460',
+    typography: {
+      fontFamily: '"Poppins", "Inter", system-ui, sans-serif',
+      h1: { fontWeight: 700, letterSpacing: '-1.5px' },
+      h2: { fontWeight: 700, letterSpacing: '-1px' },
+      h3: { fontWeight: 600 },
+      h4: { fontWeight: 600 },
+      h5: { fontWeight: 600 },
+      h6: { fontWeight: 600 },
+      overline: { letterSpacing: '2px', fontWeight: 600, fontFamily: '"Roboto Mono", monospace' },
+      button: { textTransform: 'none', fontWeight: 600 },
+      body1: { lineHeight: 1.7 },
+    },
+    shape: { borderRadius: 12 },
+    components: {
+      MuiCssBaseline: {
+        styleOverrides: {
+          // Coral-red text selection, matching the accent color
+          '::selection': { backgroundColor: 'rgba(240, 82, 61, 0.25)' },
+          html: { scrollBehavior: 'smooth' },
+        },
+      },
+      MuiCard: {
+        styleOverrides: {
+          root: {
+            borderRadius: 16,
+            border: `1px solid ${isDark ? '#2a2a2a' : '#e7e7e7'}`,
+            backgroundImage: 'none',
+            boxShadow: isDark ? '0 1px 3px rgba(0,0,0,0.4)' : '0 1px 3px rgba(14, 14, 14, 0.06)',
+            transition: 'transform 0.3s ease, box-shadow 0.3s ease',
+            '&:hover': {
+              transform: 'translateY(-4px)',
+              boxShadow: isDark ? '0 12px 32px rgba(0,0,0,0.5)' : '0 12px 32px rgba(14, 14, 14, 0.1)',
+            },
+          },
+        },
+      },
+      MuiAppBar: {
+        styleOverrides: {
+          root: {
+            backgroundImage: 'none',
+            backgroundColor: isDark ? 'rgba(14, 14, 14, 0.85)' : 'rgba(246, 246, 246, 0.85)',
+            backdropFilter: 'blur(12px)',
+            color: isDark ? '#f2f2f2' : '#0e0e0e',
+            borderBottom: `1px solid ${isDark ? '#2a2a2a' : '#e7e7e7'}`,
+            boxShadow: 'none',
+          },
+        },
+      },
+      MuiButton: {
+        styleOverrides: {
+          root: { borderRadius: 8, padding: '10px 24px' },
+        },
+        // MUI v9: color/variant combos are styled via `variants`, not styleOverrides
+        variants: [
+          {
+            props: { variant: 'contained', color: 'primary' },
+            style: { backgroundColor: '#f0523d', '&:hover': { backgroundColor: '#d63e2b' } },
+          },
+        ],
+      },
+      MuiTextField: {
+        styleOverrides: {
+          root: {
+            '& .MuiOutlinedInput-root': {
+              borderRadius: 10,
+              backgroundColor: isDark ? '#1a1a1a' : '#ffffff',
+              '& fieldset': { borderColor: isDark ? '#2a2a2a' : '#e7e7e7' },
+              '&:hover fieldset': { borderColor: isDark ? '#3a3a3a' : '#c4c4c4' },
+            },
+          },
+        },
+      },
+      MuiChip: {
+        styleOverrides: {
+          root: { fontWeight: 500 },
+          colorPrimary: {
+            backgroundColor: isDark ? 'rgba(240, 82, 61, 0.18)' : 'rgba(240, 82, 61, 0.1)',
+            color: isDark ? '#f47a68' : '#d63e2b',
+          },
+        },
+      },
+      MuiTableCell: {
+        styleOverrides: {
+          head: { fontWeight: 600, color: isDark ? '#f2f2f2' : '#0e0e0e' },
         },
       },
     },
-    MuiAppBar: { styleOverrides: { root: { backgroundImage: 'none', backgroundColor: 'rgba(22, 33, 62, 0.8)' } } },
-    MuiButton: {
-      styleOverrides: { root: { borderRadius: 8, padding: '10px 24px' }, containedPrimary: { color: '#000000' } },
-    },
-    MuiTextField: {
-      styleOverrides: { root: { '& .MuiOutlinedInput-root': { borderRadius: 12, backgroundColor: '#16213e' } } },
-    },
-  },
-});
+  });
+}

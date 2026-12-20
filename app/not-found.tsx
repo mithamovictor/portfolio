@@ -22,12 +22,19 @@ export default function NotFound() {
       <Container maxWidth="md">
         <Stack spacing={3} sx={{ textAlign: 'center', alignItems: 'center' }}>
           {/* Mono overline — developer-portfolio signature */}
-          <Typography variant="overline" color="primary.main">
+          <Typography
+            variant="overline"
+            color="primary.main"
+            className="animate__animated animate__fadeInDown"
+            style={{ animationDelay: '0.1s' }}
+          >
             {'//'} error_404 · page_not_found
           </Typography>
 
           {/* Giant status code */}
           <Typography
+            className="animate__animated animate__zoomIn"
+            style={{ animationDelay: '0.25s' }}
             sx={{
               fontSize: { xs: '5rem', md: '8rem' },
               fontWeight: 800,
@@ -40,16 +47,28 @@ export default function NotFound() {
             404
           </Typography>
 
-          <Typography variant="h5" sx={{ fontWeight: 700 }}>
+          <Typography
+            variant="h5"
+            className="animate__animated animate__fadeInUp"
+            style={{ animationDelay: '0.45s' }}
+            sx={{ fontWeight: 700 }}
+          >
             This page took an early exit.
           </Typography>
-          <Typography color="text.secondary" sx={{ maxWidth: 480, lineHeight: 1.7 }}>
+          <Typography
+            color="text.secondary"
+            className="animate__animated animate__fadeInUp"
+            style={{ animationDelay: '0.6s' }}
+            sx={{ maxWidth: 480, lineHeight: 1.7 }}
+          >
             The URL doesn&apos;t match anything in the portfolio — it may have moved, or the link is broken. Let&apos;s
             get you back on track.
           </Typography>
 
           {/* Terminal-style hint */}
           <Box
+            className="animate__animated animate__fadeIn"
+            style={{ animationDelay: '0.75s' }}
             sx={{
               fontFamily: '"Roboto Mono", monospace',
               fontSize: '0.85rem',
@@ -66,9 +85,16 @@ export default function NotFound() {
               $
             </Box>{' '}
             cd ~ && make resume
+            <span className="term-caret" />
           </Box>
 
-          <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2} sx={{ pt: 1 }}>
+          <Stack
+            direction={{ xs: 'column', sm: 'row' }}
+            spacing={2}
+            className="animate__animated animate__fadeInUp"
+            style={{ animationDelay: '0.9s' }}
+            sx={{ pt: 1 }}
+          >
             <NavButton
               href="/"
               variant="contained"

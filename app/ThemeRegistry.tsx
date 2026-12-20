@@ -14,8 +14,8 @@ import CartButton from '@/app/components/CartButton';
 
 /**
  * Theme mode state + MUI theme provider.
- * - Preference persists in localStorage ('pf-theme') and defaults to the OS
- *   colour scheme on first visit.
+ * - Preference persists in localStorage ('pf-theme'); dark is the default
+ *   for first-time visitors (a stored 'light' choice is still respected).
  * - `data-theme` on <html> lets globals.css swap textures/dividers.
  * - Dark mode works site-wide including /portal.
  */
@@ -28,9 +28,9 @@ interface ThemeModeContextValue {
 }
 
 const ThemeModeContext = createContext<ThemeModeContextValue>({
-  mode: 'light',
+  mode: 'dark',
   toggleMode: () => {},
-  isDark: false,
+  isDark: true,
   isPortal: false,
 });
 
@@ -43,20 +43,19 @@ export default function ThemeRegistry({ children }: { children: ReactNode }) {
   const pathname = usePathname();
   const isPortal = pathname?.startsWith('/portal');
 
-  // Start light during SSR/first paint to avoid a flash; the effect below
-  // applies the stored/system preference before the user can interact.
-  const [mode, setMode] = useState<PaletteMode>('light');
+  // Dark is the default — SSR and first paint already render dark, so
+  // there's no flash for the majority case. The effect below only swaps
+  // to light when the visitor previously chose it.
+  const [mode, setMode] = useState<PaletteMode>('dark');
 
-  // Hydrate preference from localStorage or the OS preference. Deferred via
-  // rAF so the first client render still matches the SSR'd light theme —
-  // avoids hydration mismatches and satisfies the no-sync-setState rule.
+  // Hydrate preference from localStorage. Deferred via rAF so the first
+  // client render still matches the SSR'd dark theme — avoids hydration
+  // mismatches and satisfies the no-sync-setState rule.
   useEffect(() => {
     const id = window.requestAnimationFrame(() => {
       const stored = window.localStorage.getItem(STORAGE_KEY);
       if (stored === 'dark' || stored === 'light') {
         setMode(stored);
-      } else if (window.matchMedia('(prefers-color-scheme: dark)').matches) {
-        setMode('dark');
       }
     });
     return () => window.cancelAnimationFrame(id);

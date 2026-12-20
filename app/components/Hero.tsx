@@ -49,7 +49,6 @@ const Hero: FC = async () => {
                   lineHeight: 1.08,
                   fontWeight: 800,
                   letterSpacing: '-2px',
-                  color: 'text.primary',
                 }}
               >
                 {content.heroTitle}

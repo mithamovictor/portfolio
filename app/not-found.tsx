@@ -6,6 +6,15 @@ import Typography from '@mui/material/Typography';
 import ArrowBackIcon from '@mui/icons-material/ArrowBack';
 import HomeIcon from '@mui/icons-material/Home';
 import NavButton from '@/app/components/NavButton';
+import Terminal, { type TerminalLine } from '@/app/components/Terminal';
+
+// Module-level so the client component sees a stable `lines` reference.
+const NOT_FOUND_LINES: TerminalLine[] = [
+  { text: '$ cd ~', color: '#f0523d' },
+  { text: '$ ls', color: '#f0523d' },
+  { text: '404: page_not_found', color: '#e7e7e7' },
+  { text: '$ cd ~ && make resume', color: '#797979' },
+];
 
 /**
  * Custom 404 — on-brand terminal-flavoured error page.
@@ -81,11 +90,7 @@ export default function NotFound() {
               py: 1.5,
             }}
           >
-            <Box component="span" sx={{ color: 'primary.main' }}>
-              $
-            </Box>{' '}
-            cd ~ && make resume
-            <span className="term-caret" />
+            <Terminal lines={NOT_FOUND_LINES} startDelay={900} />
           </Box>
 
           <Stack

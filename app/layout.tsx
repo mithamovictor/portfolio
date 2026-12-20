@@ -41,7 +41,7 @@ export const viewport = {
 
 export default function RootLayout({ children }: Readonly<{ children: ReactNode }>) {
   return (
-    <html lang="en" className={`${poppins.variable} ${robotoMono.className}`}>
+    <html lang="en" data-theme="dark" className={`${poppins.variable} ${robotoMono.className}`}>
       <body>
         <ThemeRegistry>
           {/* Flex column so the footer sticks to the bottom on short pages */}

@@ -24,7 +24,7 @@ body {
 
 /* Dark mode — ThemeRegistry sets data-theme on <html> */
 [data-theme='dark'] body {
-  background-color: #0e0e0e;
+  background-color: #0e1021;
 }
 
 /* Subtle dot-grid texture used behind hero / section dividers (tamalsen-style) */
@@ -42,17 +42,17 @@ body {
   background: linear-gradient(90deg, transparent, #c4c4c4, transparent);
 }
 [data-theme='dark'] .section-divider {
-  background: linear-gradient(90deg, transparent, #3a3a3a, transparent);
+  background: linear-gradient(90deg, transparent, #333a66, transparent);
 }
 
-/* Blinking caret for the hero terminal typewriter */
+/* Blinking underscore caret for the terminal typewriters */
 .term-caret {
   display: inline-block;
-  width: 8px;
-  height: 1em;
+  width: 0.55em;
+  height: 2px;
   margin-left: 2px;
   background: currentColor;
-  vertical-align: -0.15em;
+  vertical-align: baseline;
   animation: term-blink 1s step-end infinite;
 }
 @keyframes term-blink {

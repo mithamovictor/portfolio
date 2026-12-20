@@ -29,8 +29,8 @@ export function createAppTheme(mode: PaletteMode) {
       },
       background: isDark
         ? {
-            default: '#0e0e0e', // page background
-            paper: '#1a1a1a', // cards / raised surfaces
+            default: '#0e1021', // page background — deep navy
+            paper: '#1a1e38', // cards / raised surfaces
           }
         : {
             default: '#f6f6f6',
@@ -45,14 +45,14 @@ export function createAppTheme(mode: PaletteMode) {
             primary: '#0e0e0e',
             secondary: '#4a5464',
           },
-      divider: isDark ? '#2a2a2a' : '#e7e7e7',
+      divider: isDark ? '#2b3050' : '#e7e7e7',
       grey: isDark
         ? {
-            50: '#1a1a1a',
-            100: '#222222',
-            200: '#2a2a2a',
-            300: '#3a3a3a',
-            400: '#555555',
+            50: '#161a30',
+            100: '#1e2240',
+            200: '#262b4d',
+            300: '#3a4066',
+            400: '#565d85',
             500: '#797979',
             600: '#a8a8a8',
             700: '#c4c4c4',
@@ -100,7 +100,7 @@ export function createAppTheme(mode: PaletteMode) {
         styleOverrides: {
           root: {
             borderRadius: 16,
-            border: `1px solid ${isDark ? '#2a2a2a' : '#e7e7e7'}`,
+            border: `1px solid ${isDark ? '#2b3050' : '#e7e7e7'}`,
             backgroundImage: 'none',
             boxShadow: isDark ? '0 1px 3px rgba(0,0,0,0.4)' : '0 1px 3px rgba(14, 14, 14, 0.06)',
             transition: 'transform 0.3s ease, box-shadow 0.3s ease',
@@ -115,10 +115,10 @@ export function createAppTheme(mode: PaletteMode) {
         styleOverrides: {
           root: {
             backgroundImage: 'none',
-            backgroundColor: isDark ? 'rgba(14, 14, 14, 0.85)' : 'rgba(246, 246, 246, 0.85)',
+            backgroundColor: isDark ? 'rgba(14, 16, 33, 0.85)' : 'rgba(246, 246, 246, 0.85)',
             backdropFilter: 'blur(12px)',
             color: isDark ? '#f2f2f2' : '#0e0e0e',
-            borderBottom: `1px solid ${isDark ? '#2a2a2a' : '#e7e7e7'}`,
+            borderBottom: `1px solid ${isDark ? '#2b3050' : '#e7e7e7'}`,
             boxShadow: 'none',
           },
         },
@@ -140,9 +140,9 @@ export function createAppTheme(mode: PaletteMode) {
           root: {
             '& .MuiOutlinedInput-root': {
               borderRadius: 10,
-              backgroundColor: isDark ? '#1a1a1a' : '#ffffff',
-              '& fieldset': { borderColor: isDark ? '#2a2a2a' : '#e7e7e7' },
-              '&:hover fieldset': { borderColor: isDark ? '#3a3a3a' : '#c4c4c4' },
+              backgroundColor: isDark ? '#161a30' : '#ffffff',
+              '& fieldset': { borderColor: isDark ? '#2b3050' : '#e7e7e7' },
+              '&:hover fieldset': { borderColor: isDark ? '#3a4066' : '#c4c4c4' },
             },
           },
         },
@@ -160,6 +160,17 @@ export function createAppTheme(mode: PaletteMode) {
         styleOverrides: {
           head: { fontWeight: 600, color: isDark ? '#f2f2f2' : '#0e0e0e' },
         },
+      },
+      MuiTypography: {
+        // In dark mode, page/section headings (h1–h4) use the coral accent.
+        // Card/item titles (h5–h6) and elements with an explicit sx color
+        // keep their own color.
+        variants: isDark
+          ? (['h1', 'h2', 'h3', 'h4'] as const).map((variant) => ({
+              props: { variant },
+              style: { color: '#f0523d' },
+            }))
+          : [],
       },
     },
   });

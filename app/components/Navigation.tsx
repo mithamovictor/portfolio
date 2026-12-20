@@ -2,12 +2,14 @@
 
 import { FC } from 'react';
 import NextLink from 'next/link';
+import Box from '@mui/material/Box';
 import Link from '@mui/material/Link';
 import Stack from '@mui/material/Stack';
 
 /**
  * Primary site navigation. Used both in the desktop AppBar and the
  * mobile Drawer — `direction` controls layout orientation.
+ * Items are prefixed with a mono "//" and hover to the coral accent.
  */
 interface NavigationProps {
   direction?: 'row' | 'column';
@@ -16,10 +18,10 @@ interface NavigationProps {
 
 const links = [
   { label: 'Home', href: '/' },
+  { label: 'Experience', href: '/#experience' },
   { label: 'Projects', href: '/projects' },
   { label: 'Blog', href: '/posts' },
   { label: 'Code', href: '/download' },
-  { label: 'Experience', href: '/#experience' },
   { label: 'Contact', href: '/contact' },
 ];
 
@@ -37,8 +39,14 @@ const Navigation: FC<NavigationProps> = ({ direction = 'row', onLinkClick }) => 
         underline="hover"
         color="text.primary"
         onClick={onLinkClick}
-        sx={{ fontWeight: 500 }}
+        sx={{
+          fontWeight: 500,
+          '&:hover': { color: '#f0523d' },
+        }}
       >
+        <Box component="span" sx={{ fontFamily: '"Roboto Mono", monospace', fontSize: '0.85em', mr: 0.4 }}>
+          {'//'}
+        </Box>
         {link.label}
       </Link>
     ))}

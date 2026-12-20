@@ -7,6 +7,7 @@ import Container from '@mui/material/Container';
 import Stack from '@mui/material/Stack';
 import Typography from '@mui/material/Typography';
 import SectionHeading from '@/app/components/SectionHeading';
+import Reveal from '@/app/components/Reveal';
 import { EXPERIENCE, getDuration, getTotalYears, IExperience } from '@/lib/experience';
 
 /**
@@ -34,10 +35,12 @@ interface EntryCardProps {
   entry: IExperience;
   /** 0→1 reveal progress for this row, driven by scroll position. */
   reveal: number;
+  /** Horizontal offset (px) — cards slide in from the spine side. */
+  x: number;
 }
 
 /** Single role card — role, org, dates + tenure, summary, highlights, tags. */
-const EntryCard: FC<EntryCardProps> = ({ entry, reveal }) => (
+const EntryCard: FC<EntryCardProps> = ({ entry, reveal, x }) => (
   <Box
     sx={{
       position: 'relative',
@@ -48,7 +51,14 @@ const EntryCard: FC<EntryCardProps> = ({ entry, reveal }) => (
       p: { xs: 2.5, md: 3 },
       boxShadow: '0 8px 24px rgba(14,14,14,0.05)',
       opacity: reveal,
-      transform: `translateY(${(1 - reveal) * 28}px)`,
+      transform: `translate(${x}px, ${(1 - reveal) * 28}px)`,
+      transition: 'box-shadow 0.3s ease',
+      // `translate` is a separate CSS property from `transform`, so the
+      // hover lift composes with the scroll-driven transform above.
+      '&:hover': {
+        boxShadow: '0 16px 40px rgba(14,14,14,0.14)',
+        translate: '0 -4px',
+      },
     }}
   >
     <Stack spacing={1.25}>
@@ -118,7 +128,12 @@ const TimelineRow: FC<TimelineRowProps> = ({ entry, index, alignLeft, progress }
   // the spine just before the card finishes fading in.
   const tickScale = clamp01((progress - start * 0.85) / 0.12);
 
-  const card = <EntryCard entry={entry} reveal={eased} />;
+  // Cards slide in horizontally from the spine: left-side cards start
+  // shifted right (+x, toward the spine), right-side cards shifted left.
+  const dir = alignLeft ? 1 : -1;
+  const x = (1 - eased) * 32 * dir;
+
+  const card = <EntryCard entry={entry} reveal={eased} x={x} />;
 
   return (
     <Box
@@ -304,44 +319,46 @@ const Experience: FC = () => {
         />
 
         {/* Headline stats — total years + role count */}
-        <Stack
-          direction={{ xs: 'column', sm: 'row' }}
-          spacing={{ xs: 2, sm: 6 }}
-          sx={{ mb: { xs: 4, md: 6 }, alignItems: { sm: 'baseline' } }}
-        >
-          <Box>
-            <Typography
-              sx={{
-                fontSize: { xs: '3rem', md: '3.75rem' },
-                fontWeight: 800,
-                lineHeight: 1,
-                color: 'primary.main',
-                fontFamily: '"Roboto Mono", monospace',
-              }}
-            >
-              {TOTAL_YEARS}
-            </Typography>
-            <Typography variant="overline" color="text.secondary">
-              years of experience
-            </Typography>
-          </Box>
-          <Box>
-            <Typography
-              sx={{
-                fontSize: { xs: '3rem', md: '3.75rem' },
-                fontWeight: 800,
-                lineHeight: 1,
-                color: 'text.primary',
-                fontFamily: '"Roboto Mono", monospace',
-              }}
-            >
-              {ROW_COUNT}
-            </Typography>
-            <Typography variant="overline" color="text.secondary">
-              roles across {ROW_COUNT} companies
-            </Typography>
-          </Box>
-        </Stack>
+        <Reveal>
+          <Stack
+            direction={{ xs: 'column', sm: 'row' }}
+            spacing={{ xs: 2, sm: 6 }}
+            sx={{ mb: { xs: 4, md: 6 }, alignItems: { sm: 'baseline' } }}
+          >
+            <Box>
+              <Typography
+                sx={{
+                  fontSize: { xs: '3rem', md: '3.75rem' },
+                  fontWeight: 800,
+                  lineHeight: 1,
+                  color: 'primary.main',
+                  fontFamily: '"Roboto Mono", monospace',
+                }}
+              >
+                {TOTAL_YEARS}
+              </Typography>
+              <Typography variant="overline" color="text.secondary">
+                years of experience
+              </Typography>
+            </Box>
+            <Box>
+              <Typography
+                sx={{
+                  fontSize: { xs: '3rem', md: '3.75rem' },
+                  fontWeight: 800,
+                  lineHeight: 1,
+                  color: 'text.primary',
+                  fontFamily: '"Roboto Mono", monospace',
+                }}
+              >
+                {ROW_COUNT}
+              </Typography>
+              <Typography variant="overline" color="text.secondary">
+                roles across {ROW_COUNT} companies
+              </Typography>
+            </Box>
+          </Stack>
+        </Reveal>
 
         {/* Timeline body — position:relative hosts the growing spine */}
         <Box sx={{ position: 'relative' }}>
@@ -363,6 +380,28 @@ const Experience: FC = () => {
               pointerEvents: 'none',
             }}
           />
+
+          {/* Travelling pulse at the spine's growing tip — rides the
+              scroll progress down (and back up in reverse). */}
+          {progress > 0.005 && progress < 0.995 && (
+            <Box
+              sx={{
+                position: 'absolute',
+                top: `${progress * 100}%`,
+                left: { xs: 36, md: '50%' },
+                width: 10,
+                height: 10,
+                ml: -5,
+                mt: '-5px',
+                borderRadius: '50%',
+                bgcolor: '#f0523d',
+                boxShadow: '0 0 14px 4px rgba(240,82,61,0.5)',
+                transform: 'translateY(-50%)',
+                pointerEvents: 'none',
+                zIndex: 3,
+              }}
+            />
+          )}
 
           {EXPERIENCE.map((entry, i) => (
             <TimelineRow

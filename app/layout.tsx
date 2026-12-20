@@ -4,6 +4,7 @@ import { Poppins, Roboto_Mono } from 'next/font/google';
 import Footer from '@/app/components/Footer';
 import Header from '@/app/components/Header';
 import ThemeRegistry from '@/app/ThemeRegistry';
+import 'animate.css';
 import './globals.css';
 
 import Box from '@mui/material/Box';

@@ -18,6 +18,7 @@ import DialogTitle from '@mui/material/DialogTitle';
 import FormControlLabel from '@mui/material/FormControlLabel';
 import Grid from '@mui/material/Grid';
 import IconButton from '@mui/material/IconButton';
+import Pagination from '@mui/material/Pagination';
 import Stack from '@mui/material/Stack';
 import TextField from '@mui/material/TextField';
 import Tooltip from '@mui/material/Tooltip';
@@ -30,6 +31,7 @@ import SaveIcon from '@mui/icons-material/Save';
 import VisibilityIcon from '@mui/icons-material/Visibility';
 import VisibilityOffIcon from '@mui/icons-material/VisibilityOff';
 import { IProject } from '@/lib/models';
+import Reveal from '@/app/components/Reveal';
 
 // Empty form template for creating a project
 const EMPTY: Partial<IProject> = {
@@ -66,6 +68,12 @@ const ProjectsManager: FC<{ projects: IProject[] }> = ({ projects }) => {
   const [deleting, setDeleting] = useState<string | null>(null);
   // Project pending delete confirmation in the modal dialog
   const [confirming, setConfirming] = useState<IProject | null>(null);
+  // Client-side pagination — 10 projects per page
+  const [page, setPage] = useState(1);
+  const PER_PAGE = 10;
+  const pageCount = Math.max(1, Math.ceil(projects.length / PER_PAGE));
+  const safePage = Math.min(page, pageCount);
+  const visibleProjects = projects.slice((safePage - 1) * PER_PAGE, safePage * PER_PAGE);
 
   const openNew = () => {
     setForm({ ...EMPTY, order: projects.length });
@@ -157,7 +165,7 @@ const ProjectsManager: FC<{ projects: IProject[] }> = ({ projects }) => {
   };
 
   return (
-    <Box>
+    <Box className="animate__animated animate__fadeIn">
       <Stack direction="row" sx={{ justifyContent: 'space-between', alignItems: 'center', mb: 0.5 }}>
         <Typography variant="h5" sx={{ fontWeight: 800 }}>
           Projects
@@ -185,74 +193,81 @@ const ProjectsManager: FC<{ projects: IProject[] }> = ({ projects }) => {
       />
 
       <Stack spacing={2}>
-        {projects.map((p) => {
+        {visibleProjects.map((p, i) => {
           const id = p._id?.toString() ?? '';
           return (
-            <Card key={id}>
-              <CardContent sx={{ p: 3 }}>
-                <Stack
-                  direction={{ xs: 'column', sm: 'row' }}
-                  spacing={2}
-                  sx={{ alignItems: { sm: 'center' }, justifyContent: 'space-between' }}
-                >
-                  <Box sx={{ minWidth: 0 }}>
-                    <Stack direction="row" spacing={1} sx={{ alignItems: 'center', flexWrap: 'wrap' }}>
-                      <Typography variant="h6" sx={{ fontWeight: 700 }}>
-                        {p.title}
-                      </Typography>
-                      {p.featured && <Chip label="Featured" size="small" color="primary" variant="outlined" />}
-                      {p.visible === false && <Chip label="Hidden" size="small" color="warning" variant="outlined" />}
-                      {p.downloadable && (
-                        <Chip
-                          label={p.price && p.price > 0 ? `Paid · $${p.price}` : 'Free code'}
-                          size="small"
-                          color="secondary"
-                          variant="outlined"
-                        />
-                      )}
-                      {p.codeKey && <Chip label="zip attached" size="small" variant="outlined" />}
-                    </Stack>
-                    <Typography variant="body2" color="text.secondary" sx={{ mt: 0.5 }}>
-                      {p.year} · {p.stack}
-                    </Typography>
-                  </Box>
-
-                  <Stack direction="row" spacing={0.5} sx={{ flexWrap: 'wrap' }}>
-                    <Tooltip title={p.codeKey ? 'Replace code zip' : 'Upload code zip (.zip to RustFS)'}>
-                      <span>
-                        <IconButton
-                          size="small"
-                          disabled={uploadingId === id}
-                          onClick={() => {
-                            if (fileRef.current) {
-                              fileRef.current.dataset.projectId = id;
-                              fileRef.current.click();
-                            }
-                          }}
-                        >
-                          {uploadingId === id ? <CircularProgress size={18} /> : <CloudUploadIcon fontSize="small" />}
-                        </IconButton>
-                      </span>
-                    </Tooltip>
-                    <Tooltip title={p.visible === false ? 'Show on site' : 'Hide from site'}>
-                      <IconButton size="small" onClick={() => toggleVisible(p)}>
-                        {p.visible === false ? (
-                          <VisibilityOffIcon fontSize="small" />
-                        ) : (
-                          <VisibilityIcon fontSize="small" />
+            <Reveal key={id} delay={Math.min(i, 8) * 60} animation="fadeIn">
+              <Card>
+                <CardContent sx={{ p: 3 }}>
+                  <Stack
+                    direction={{ xs: 'column', sm: 'row' }}
+                    spacing={2}
+                    sx={{ alignItems: { sm: 'center' }, justifyContent: 'space-between' }}
+                  >
+                    <Box sx={{ minWidth: 0 }}>
+                      <Stack direction="row" spacing={1} sx={{ alignItems: 'center', flexWrap: 'wrap' }}>
+                        <Typography variant="h6" sx={{ fontWeight: 700 }}>
+                          {p.title}
+                        </Typography>
+                        {p.featured && <Chip label="Featured" size="small" color="primary" variant="outlined" />}
+                        {p.visible === false && <Chip label="Hidden" size="small" color="warning" variant="outlined" />}
+                        {p.downloadable && (
+                          <Chip
+                            label={p.price && p.price > 0 ? `Paid · $${p.price}` : 'Free code'}
+                            size="small"
+                            color="secondary"
+                            variant="outlined"
+                          />
                         )}
+                        {p.codeKey && <Chip label="zip attached" size="small" variant="outlined" />}
+                      </Stack>
+                      <Typography variant="body2" color="text.secondary" sx={{ mt: 0.5 }}>
+                        {p.year} · {p.stack}
+                      </Typography>
+                    </Box>
+
+                    <Stack direction="row" spacing={0.5} sx={{ flexWrap: 'wrap' }}>
+                      <Tooltip title={p.codeKey ? 'Replace code zip' : 'Upload code zip (.zip to RustFS)'}>
+                        <span>
+                          <IconButton
+                            size="small"
+                            disabled={uploadingId === id}
+                            onClick={() => {
+                              if (fileRef.current) {
+                                fileRef.current.dataset.projectId = id;
+                                fileRef.current.click();
+                              }
+                            }}
+                          >
+                            {uploadingId === id ? <CircularProgress size={18} /> : <CloudUploadIcon fontSize="small" />}
+                          </IconButton>
+                        </span>
+                      </Tooltip>
+                      <Tooltip title={p.visible === false ? 'Show on site' : 'Hide from site'}>
+                        <IconButton size="small" onClick={() => toggleVisible(p)}>
+                          {p.visible === false ? (
+                            <VisibilityOffIcon fontSize="small" />
+                          ) : (
+                            <VisibilityIcon fontSize="small" />
+                          )}
+                        </IconButton>
+                      </Tooltip>
+                      <IconButton size="small" onClick={() => openEdit(p)}>
+                        <EditIcon fontSize="small" />
                       </IconButton>
-                    </Tooltip>
-                    <IconButton size="small" onClick={() => openEdit(p)}>
-                      <EditIcon fontSize="small" />
-                    </IconButton>
-                    <IconButton size="small" color="error" disabled={deleting === id} onClick={() => setConfirming(p)}>
-                      {deleting === id ? <CircularProgress size={18} /> : <DeleteIcon fontSize="small" />}
-                    </IconButton>
+                      <IconButton
+                        size="small"
+                        color="error"
+                        disabled={deleting === id}
+                        onClick={() => setConfirming(p)}
+                      >
+                        {deleting === id ? <CircularProgress size={18} /> : <DeleteIcon fontSize="small" />}
+                      </IconButton>
+                    </Stack>
                   </Stack>
-                </Stack>
-              </CardContent>
-            </Card>
+                </CardContent>
+              </Card>
+            </Reveal>
           );
         })}
         {projects.length === 0 && (
@@ -261,6 +276,20 @@ const ProjectsManager: FC<{ projects: IProject[] }> = ({ projects }) => {
           </Typography>
         )}
       </Stack>
+
+      {pageCount > 1 && (
+        <Box sx={{ display: 'flex', justifyContent: 'center', mt: 3 }}>
+          <Pagination
+            count={pageCount}
+            page={safePage}
+            color="primary"
+            onChange={(_, v) => {
+              setPage(v);
+              window.scrollTo({ top: 0, behavior: 'smooth' });
+            }}
+          />
+        </Box>
+      )}
 
       {/* Create / edit dialog */}
       <Dialog open={editing !== null} onClose={() => setEditing(null)} maxWidth="md" fullWidth>

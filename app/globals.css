@@ -4,6 +4,18 @@ html {
   scroll-behavior: smooth;
 }
 
+/* Hide the browser scrollbar while keeping scroll functionality */
+html {
+  scrollbar-width: none; /* Firefox */
+  -ms-overflow-style: none; /* legacy Edge/IE */
+}
+html::-webkit-scrollbar,
+body::-webkit-scrollbar {
+  display: none; /* Chrome, Safari, Edge */
+  width: 0;
+  height: 0;
+}
+
 body {
   /* MUI CssBaseline handles the themed background; this is the pre-hydration fallback */
   background-color: #f6f6f6;
@@ -31,4 +43,20 @@ body {
 }
 [data-theme='dark'] .section-divider {
   background: linear-gradient(90deg, transparent, #3a3a3a, transparent);
+}
+
+/* Blinking caret for the hero terminal typewriter */
+.term-caret {
+  display: inline-block;
+  width: 8px;
+  height: 1em;
+  margin-left: 2px;
+  background: currentColor;
+  vertical-align: -0.15em;
+  animation: term-blink 1s step-end infinite;
+}
+@keyframes term-blink {
+  50% {
+    opacity: 0;
+  }
 }

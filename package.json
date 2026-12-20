@@ -19,6 +19,7 @@
     "@mui/icons-material": "^9.6.0",
     "@mui/material": "^9.6.0",
     "@mui/material-nextjs": "^9.6.0",
+    "animate.css": "^4.1.1",
     "bcryptjs": "^3.0.3",
     "jose": "^6.3.1",
     "mongoose": "^9.13.6",

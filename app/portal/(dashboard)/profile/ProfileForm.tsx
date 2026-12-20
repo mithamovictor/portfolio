@@ -78,7 +78,7 @@ const ProfileForm: FC<{ initialName: string; initialEmail: string }> = ({ initia
   };
 
   return (
-    <Box>
+    <Box className="animate__animated animate__fadeIn">
       {/* Name + email */}
       <Card sx={{ mb: 3 }}>
         <CardContent sx={{ p: 4 }}>

@@ -11,6 +11,7 @@ import PostsList from '@/app/components/PostsList';
 import Experience from '@/app/components/Experience';
 import SectionHeading from '@/app/components/SectionHeading';
 import NavButton from '@/app/components/NavButton';
+import Reveal from '@/app/components/Reveal';
 import { getSiteContent } from '@/lib/content';
 import { getProjects } from '@/lib/projects';
 
@@ -47,21 +48,23 @@ const Home: FC = async () => {
             subtitle="A few things I've designed and built — from payment gateways to health-tech platforms."
           />
           <PortfolioList items={projects} />
-          <Box sx={{ mt: 5 }}>
-            <NavButton
-              href="/projects"
-              variant="outlined"
-              endIcon={<ArrowForwardIcon />}
-              sx={{
-                borderColor: 'grey.500',
-                color: 'text.primary',
-                bgcolor: 'background.paper',
-                '&:hover': { borderColor: 'primary.main', color: 'primary.main' },
-              }}
-            >
-              View all projects
-            </NavButton>
-          </Box>
+          <Reveal delay={200}>
+            <Box sx={{ mt: 5 }}>
+              <NavButton
+                href="/projects"
+                variant="outlined"
+                endIcon={<ArrowForwardIcon />}
+                sx={{
+                  borderColor: 'grey.500',
+                  color: 'text.primary',
+                  bgcolor: 'background.paper',
+                  '&:hover': { borderColor: 'primary.main', color: 'primary.main' },
+                }}
+              >
+                View all projects
+              </NavButton>
+            </Box>
+          </Reveal>
         </Container>
       </Box>
 
@@ -80,55 +83,59 @@ const Home: FC = async () => {
           />
           {/* PostsList is an async server component — renders posts fetched from dev.to */}
           <PostsList limit={4} />
-          <Box sx={{ mt: 5 }}>
-            <NavButton
-              href="/posts"
-              variant="outlined"
-              endIcon={<ArrowForwardIcon />}
-              sx={{
-                borderColor: 'grey.500',
-                color: 'text.primary',
-                bgcolor: 'background.paper',
-                '&:hover': { borderColor: 'primary.main', color: 'primary.main' },
-              }}
-            >
-              Read all posts
-            </NavButton>
-          </Box>
+          <Reveal delay={200}>
+            <Box sx={{ mt: 5 }}>
+              <NavButton
+                href="/posts"
+                variant="outlined"
+                endIcon={<ArrowForwardIcon />}
+                sx={{
+                  borderColor: 'grey.500',
+                  color: 'text.primary',
+                  bgcolor: 'background.paper',
+                  '&:hover': { borderColor: 'primary.main', color: 'primary.main' },
+                }}
+              >
+                Read all posts
+              </NavButton>
+            </Box>
+          </Reveal>
         </Container>
       </Box>
 
       {/* Bottom CTA — book via Calendly */}
       <Box component="section" sx={{ py: { xs: 8, md: 12 } }}>
         <Container maxWidth="md">
-          <Box
-            sx={{
-              bgcolor: '#161616',
-              color: '#f6f6f6',
-              borderRadius: 4,
-              p: { xs: 4, md: 6 },
-              textAlign: 'center',
-            }}
-          >
-            <Typography variant="overline" sx={{ color: '#f0523d' }}>
-              {'//'} let&apos;s work together
-            </Typography>
-            <Typography variant="h4" sx={{ fontWeight: 800, mt: 1.5, mb: 2, color: '#fff' }}>
-              Have a project in mind?
-            </Typography>
-            <Typography color="grey.300" sx={{ mb: 4, maxWidth: 520, mx: 'auto' }}>
-              Book a free 30-minute consultation — discuss your idea, get honest technical advice, and a clear path
-              forward.
-            </Typography>
-            <NavButton
-              href="/contact"
-              variant="contained"
-              size="large"
-              sx={{ px: 4, bgcolor: '#f0523d', '&:hover': { bgcolor: '#d63e2b' } }}
+          <Reveal>
+            <Box
+              sx={{
+                bgcolor: '#161616',
+                color: '#f6f6f6',
+                borderRadius: 4,
+                p: { xs: 4, md: 6 },
+                textAlign: 'center',
+              }}
             >
-              Book on Calendly
-            </NavButton>
-          </Box>
+              <Typography variant="overline" sx={{ color: '#f0523d' }}>
+                {'//'} let&apos;s work together
+              </Typography>
+              <Typography variant="h4" sx={{ fontWeight: 800, mt: 1.5, mb: 2, color: '#fff' }}>
+                Have a project in mind?
+              </Typography>
+              <Typography color="grey.300" sx={{ mb: 4, maxWidth: 520, mx: 'auto' }}>
+                Book a free 30-minute consultation — discuss your idea, get honest technical advice, and a clear path
+                forward.
+              </Typography>
+              <NavButton
+                href="/contact"
+                variant="contained"
+                size="large"
+                sx={{ px: 4, bgcolor: '#f0523d', '&:hover': { bgcolor: '#d63e2b' } }}
+              >
+                Book on Calendly
+              </NavButton>
+            </Box>
+          </Reveal>
         </Container>
       </Box>
     </>

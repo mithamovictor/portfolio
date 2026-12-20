@@ -46,6 +46,7 @@ const PortalNav: FC<{ email: string }> = ({ email }) => {
 
   return (
     <Box
+      className="animate__animated animate__fadeInLeft"
       sx={{
         width: { xs: '100%', md: 240 },
         flexShrink: 0,

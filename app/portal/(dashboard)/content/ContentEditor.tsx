@@ -76,7 +76,7 @@ const ContentEditor: FC<{ initial: ISiteContent | null }> = ({ initial }) => {
   };
 
   return (
-    <Box>
+    <Box className="animate__animated animate__fadeIn">
       <Typography variant="h5" sx={{ fontWeight: 800, mb: 0.5 }}>
         Site content
       </Typography>

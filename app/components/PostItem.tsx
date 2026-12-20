@@ -44,7 +44,15 @@ const PostItem: FC<{ post: DevToArticle }> = ({ post }) => {
         {image ? (
           // unoptimized: dev.to images are already CDN-resized, and the
           // Next image optimizer rejects these remote URLs.
-          <Image src={image} alt={post.title} fill sizes="220px" unoptimized style={{ objectFit: 'cover' }} />
+          <Image
+            src={image}
+            alt={post.title}
+            fill
+            sizes="220px"
+            loading="lazy"
+            unoptimized
+            style={{ objectFit: 'cover' }}
+          />
         ) : (
           <Box sx={{ width: '100%', height: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
             <Typography variant="body2" color="text.disabled">

@@ -1,22 +1,29 @@
 'use client';
 
 import { FC } from 'react';
-import Grid from '@mui/material/Grid';
+import Box from '@mui/material/Box';
+import Divider from '@mui/material/Divider';
 import PortfolioItem from '@/app/components/PortfolioItem';
+import Reveal from '@/app/components/Reveal';
 import { IProject } from '@/lib/models';
 
 /**
- * Responsive project grid. Receives already-fetched projects from a
- * server component — keeps DB access out of the client bundle.
+ * Project list — vertical rows of image + details, alternating sides
+ * (first item has the image on the left). Receives already-fetched
+ * projects from a server component — keeps DB access out of the client
+ * bundle. Used on the homepage (last 4) and /projects (all, paginated).
  */
 const PortfolioList: FC<{ items: IProject[] }> = ({ items }) => (
-  <Grid container spacing={3}>
-    {items.map((item) => (
-      <Grid key={item._id?.toString() ?? item.title} size={{ xs: 12, md: 6 }}>
-        <PortfolioItem {...item} />
-      </Grid>
+  <Box sx={{ display: 'flex', flexDirection: 'column' }}>
+    {items.map((item, i) => (
+      <Reveal key={item._id?.toString() ?? item.title} delay={Math.min(i, 8) * 80}>
+        {i > 0 && <Divider sx={{ my: 1 }} />}
+        <Box sx={{ py: { xs: 2.5, sm: 4 } }}>
+          <PortfolioItem {...item} flip={i % 2 === 1} />
+        </Box>
+      </Reveal>
     ))}
-  </Grid>
+  </Box>
 );
 
 export default PortfolioList;

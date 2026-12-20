@@ -8,6 +8,7 @@ import CloseIcon from '@mui/icons-material/Close';
 import DownloadIcon from '@mui/icons-material/Download';
 import AddShoppingCartIcon from '@mui/icons-material/AddShoppingCart';
 import CodeIcon from '@mui/icons-material/Code';
+import ArrowForwardIcon from '@mui/icons-material/ArrowForward';
 import Box from '@mui/material/Box';
 import Button from '@mui/material/Button';
 import Chip from '@mui/material/Chip';
@@ -88,12 +89,16 @@ interface PortfolioItemProps {
   link: string;
   downloadable?: boolean;
   price?: number;
+  /** Alternating list layout — image on the right instead of left. */
+  flip?: boolean;
 }
 
 /**
- * Single project card. Clicking opens a detail Dialog with problem /
- * solution / outcome and the tech stack. Projects flagged `downloadable`
- * get a "Get the code" button pointing at the /download page.
+ * Single project list row — screenshot on one side, details on the
+ * other (alternating via `flip`, image-left for the first item).
+ * Clicking the row opens a detail Dialog with problem / solution /
+ * outcome and the full tech stack. Projects flagged `downloadable`
+ * get cart/checkout actions inline.
  */
 const PortfolioItem: FC<PortfolioItemProps> = ({
   _id,
@@ -107,12 +112,14 @@ const PortfolioItem: FC<PortfolioItemProps> = ({
   link,
   downloadable,
   price,
+  flip,
 }) => {
   const [open, setOpen] = useState(false);
   const cart = useCart();
   const projectId = _id?.toString() ?? '';
   const inCart = projectId ? cart.has(projectId) : false;
   const isPaid = !!(price && price > 0);
+  const hasLink = !!link && link !== '#';
 
   // Parse the comma-separated stack string into icon + label pairs once
   const stackIcons = useMemo(
@@ -127,77 +134,186 @@ const PortfolioItem: FC<PortfolioItemProps> = ({
 
   return (
     <>
-      {/* Card — image with hover overlay revealing the title */}
+      {/* List row — image + summary. Click anywhere opens the detail dialog. */}
       <Box
+        component="article"
         onClick={() => setOpen(true)}
         sx={{
+          display: 'flex',
+          flexDirection: { xs: 'column', sm: flip ? 'row-reverse' : 'row' },
+          gap: { xs: 2, sm: 4 },
           cursor: 'pointer',
-          position: 'relative',
-          borderRadius: 3,
-          overflow: 'hidden',
-          aspectRatio: '16/10',
-          bgcolor: 'grey.200',
-          border: '1px solid',
-          borderColor: 'divider',
-          transition: 'transform 0.35s ease, box-shadow 0.35s ease',
-          '&:hover': {
-            transform: 'translateY(-4px)',
-            boxShadow: '0 16px 40px rgba(14,14,14,0.12)',
-            '& .overlay': { opacity: 1 },
-            '& .project-image': { transform: 'scale(1.06)' },
-          },
+          '&:hover .project-image': { transform: 'scale(1.05)' },
         }}
       >
-        <Image
-          src={image || '/images/logo/vic_logo_4.png'}
-          alt={title}
-          fill
-          className="project-image"
-          style={{ objectFit: 'cover', transition: 'transform 0.5s ease' }}
-        />
-        {/* Hover overlay */}
+        {/* Screenshot */}
         <Box
-          className="overlay"
           sx={{
-            position: 'absolute',
-            inset: 0,
-            bgcolor: 'rgba(14,14,14,0.82)',
-            display: 'flex',
-            flexDirection: 'column',
-            justifyContent: 'center',
-            alignItems: 'center',
-            p: 3,
-            opacity: 0,
-            transition: 'opacity 0.3s ease',
-            textAlign: 'center',
+            position: 'relative',
+            width: { xs: '100%', sm: 380 },
+            flexShrink: 0,
+            aspectRatio: '16/10',
+            borderRadius: 3,
+            overflow: 'hidden',
+            bgcolor: 'grey.200',
+            border: '1px solid',
+            borderColor: 'divider',
           }}
         >
-          <Typography variant="h6" sx={{ color: '#fff', fontWeight: 700, mb: 0.5 }}>
-            {title}
-          </Typography>
-          <Typography variant="body2" sx={{ color: '#f0523d', fontWeight: 600, mb: 2 }}>
+          <Image
+            src={image || '/images/logo/vic_logo_4.png'}
+            alt={title}
+            fill
+            loading="lazy"
+            className="project-image"
+            style={{ objectFit: 'cover', transition: 'transform 0.5s ease' }}
+          />
+          {/* Downloadable badge — always visible so visitors spot paid code */}
+          {downloadable && (
+            <Chip
+              icon={<CodeIcon sx={{ fontSize: 16 }} />}
+              label={isPaid ? `Code · $${price}` : 'Free Code'}
+              size="small"
+              sx={{
+                position: 'absolute',
+                top: 12,
+                right: 12,
+                bgcolor: 'rgba(255,255,255,0.95)',
+                color: '#0e0e0e',
+                fontWeight: 600,
+              }}
+            />
+          )}
+        </Box>
+
+        {/* Details column — right-aligned when the image sits on the right */}
+        <Box
+          sx={{
+            flex: 1,
+            minWidth: 0,
+            display: 'flex',
+            flexDirection: 'column',
+            textAlign: { xs: 'left', sm: flip ? 'right' : 'left' },
+          }}
+        >
+          <Typography
+            variant="overline"
+            color="primary.main"
+            sx={{ fontFamily: '"Roboto Mono", monospace', letterSpacing: 1 }}
+          >
             {year}
           </Typography>
-          <Button variant="contained" size="small" sx={{ borderRadius: 50, textTransform: 'none', px: 3 }}>
-            View Details
-          </Button>
-        </Box>
-        {/* Downloadable badge — always visible so visitors spot paid code */}
-        {downloadable && (
-          <Chip
-            icon={<CodeIcon sx={{ fontSize: 16 }} />}
-            label={isPaid ? `Code · $${price}` : 'Free Code'}
-            size="small"
+          <Typography variant="h5" sx={{ fontWeight: 800, letterSpacing: '-0.5px', color: 'text.primary' }}>
+            {title}
+          </Typography>
+
+          {/* Tech stack icons with tooltips */}
+          {stackIcons.length > 0 && (
+            <Stack
+              direction="row"
+              spacing={1}
+              sx={{
+                my: 1.5,
+                flexWrap: 'wrap',
+                justifyContent: { xs: 'flex-start', sm: flip ? 'flex-end' : 'flex-start' },
+              }}
+            >
+              {stackIcons.map(({ name, Icon }, i) => (
+                <Tooltip key={i} title={name} arrow>
+                  <Box component="span" sx={{ color: 'primary.main', display: 'inline-flex' }}>
+                    <Icon size={20} />
+                  </Box>
+                </Tooltip>
+              ))}
+            </Stack>
+          )}
+
+          {(problem || solution) && (
+            <Typography
+              variant="body2"
+              color="text.secondary"
+              sx={{
+                lineHeight: 1.7,
+                display: '-webkit-box',
+                WebkitLineClamp: 3,
+                WebkitBoxOrient: 'vertical',
+                overflow: 'hidden',
+              }}
+            >
+              {problem || solution}
+            </Typography>
+          )}
+
+          {/* Actions — stopPropagation so they don't trigger the row's dialog */}
+          <Stack
+            direction="row"
+            spacing={1.5}
             sx={{
-              position: 'absolute',
-              top: 12,
-              right: 12,
-              bgcolor: 'rgba(255,255,255,0.95)',
-              color: '#0e0e0e',
-              fontWeight: 600,
+              mt: 'auto',
+              pt: 2.5,
+              flexWrap: 'wrap',
+              justifyContent: { xs: 'flex-start', sm: flip ? 'flex-end' : 'flex-start' },
             }}
-          />
-        )}
+            onClick={(e) => e.stopPropagation()}
+          >
+            <Button
+              variant="text"
+              size="small"
+              endIcon={<ArrowForwardIcon />}
+              onClick={() => setOpen(true)}
+              sx={{ color: 'text.secondary', '&:hover': { color: 'primary.main' } }}
+            >
+              Details
+            </Button>
+            {hasLink && (
+              <Button
+                variant="contained"
+                size="small"
+                component="a"
+                href={link}
+                target="_blank"
+                rel="noopener noreferrer"
+                endIcon={<OpenInNewIcon />}
+              >
+                Launch Project
+              </Button>
+            )}
+            {downloadable && isPaid && projectId && (
+              <Button
+                variant="outlined"
+                size="small"
+                onClick={() => {
+                  cart.add({ id: projectId, title, price: price ?? 0, year });
+                  toast.success(`"${title}" added to cart — checkout from the cart button.`);
+                }}
+                startIcon={inCart ? <DownloadIcon /> : <AddShoppingCartIcon />}
+                sx={{
+                  borderColor: 'grey.300',
+                  color: 'text.primary',
+                  '&:hover': { borderColor: 'primary.main', color: 'primary.main' },
+                }}
+              >
+                {inCart ? 'In cart — view cart' : `Buy code · $${price}`}
+              </Button>
+            )}
+            {downloadable && !isPaid && projectId && (
+              <Button
+                variant="outlined"
+                size="small"
+                component="a"
+                href={`/api/download/free/${projectId}`}
+                startIcon={<DownloadIcon />}
+                sx={{
+                  borderColor: 'grey.300',
+                  color: 'text.primary',
+                  '&:hover': { borderColor: 'primary.main', color: 'primary.main' },
+                }}
+              >
+                Download free code
+              </Button>
+            )}
+          </Stack>
+        </Box>
       </Box>
 
       {/* Detail dialog */}
@@ -292,7 +408,7 @@ const PortfolioItem: FC<PortfolioItemProps> = ({
 
                 {/* Actions: live project link + code download */}
                 <Stack direction="row" spacing={1.5} sx={{ mt: 4 }}>
-                  {link && link !== '#' && (
+                  {hasLink && (
                     <Button
                       variant="contained"
                       component="a"

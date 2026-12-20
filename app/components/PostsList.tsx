@@ -3,6 +3,7 @@ import Box from '@mui/material/Box';
 import Divider from '@mui/material/Divider';
 import Typography from '@mui/material/Typography';
 import PostItem from '@/app/components/PostItem';
+import Reveal from '@/app/components/Reveal';
 import { getBlogPosts } from '@/lib/blog';
 import { DevToArticle } from '@/lib/devto';
 
@@ -27,12 +28,12 @@ const PostsList: FC<{ limit?: number; skip?: number; posts?: DevToArticle[] }> =
   return (
     <Box sx={{ display: 'flex', flexDirection: 'column' }}>
       {items.map((post, i) => (
-        <Box key={post.id}>
+        <Reveal key={post.id} delay={Math.min(i, 8) * 80} animation="fadeIn">
           {i > 0 && <Divider sx={{ my: 1 }} />}
           <Box sx={{ py: { xs: 2.5, sm: 4 } }}>
             <PostItem post={post} />
           </Box>
-        </Box>
+        </Reveal>
       ))}
     </Box>
   );

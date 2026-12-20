@@ -8,6 +8,7 @@ import ArrowForwardIcon from '@mui/icons-material/ArrowForward';
 import TimelineIcon from '@mui/icons-material/Timeline';
 import Socials from '@/app/components/Socials';
 import NavButton from '@/app/components/NavButton';
+import Terminal from '@/app/components/Terminal';
 import { getSiteContent } from '@/lib/content';
 
 /**
@@ -30,12 +31,19 @@ const Hero: FC = async () => {
           <Grid size={{ xs: 12, lg: 8 }}>
             <Stack spacing={3.5}>
               {/* Mono overline — developer-portfolio signature */}
-              <Typography variant="overline" color="primary.main">
+              <Typography
+                variant="overline"
+                color="primary.main"
+                className="animate__animated animate__fadeInDown"
+                style={{ animationDelay: '0.1s' }}
+              >
                 {'//'} Java Backend Engineer & Full-Stack Developer
               </Typography>
 
               <Typography
                 variant="h1"
+                className="animate__animated animate__fadeInUp"
+                style={{ animationDelay: '0.25s' }}
                 sx={{
                   fontSize: { xs: '2.4rem', sm: '3.4rem', lg: '4.2rem' },
                   lineHeight: 1.08,
@@ -47,12 +55,23 @@ const Hero: FC = async () => {
                 {content.heroTitle}
               </Typography>
 
-              <Typography color="text.secondary" sx={{ fontSize: '1.1rem', maxWidth: 620, lineHeight: 1.8 }}>
+              <Typography
+                color="text.secondary"
+                className="animate__animated animate__fadeInUp"
+                style={{ animationDelay: '0.4s' }}
+                sx={{ fontSize: '1.1rem', maxWidth: 620, lineHeight: 1.8 }}
+              >
                 {content.heroSubtitle}
               </Typography>
 
               {/* Primary CTAs */}
-              <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2} sx={{ pt: 1.5 }}>
+              <Stack
+                direction={{ xs: 'column', sm: 'row' }}
+                spacing={2}
+                className="animate__animated animate__fadeInUp"
+                style={{ animationDelay: '0.55s' }}
+                sx={{ pt: 1.5 }}
+              >
                 <NavButton
                   href="/contact"
                   variant="contained"
@@ -67,19 +86,34 @@ const Hero: FC = async () => {
                   variant="outlined"
                   size="large"
                   startIcon={<TimelineIcon />}
-                  sx={{ px: 4, py: 1.5, fontSize: '1rem', borderColor: 'grey.500', color: 'text.primary', bgcolor: 'background.paper', '&:hover': { borderColor: '#f0523d', color: '#f0523d' } }}
+                  sx={{
+                    px: 4,
+                    py: 1.5,
+                    fontSize: '1rem',
+                    borderColor: 'grey.500',
+                    color: 'text.primary',
+                    bgcolor: 'background.paper',
+                    '&:hover': { borderColor: '#f0523d', color: '#f0523d' },
+                  }}
                 >
                   View Experience
                 </NavButton>
               </Stack>
 
               {/* Social proof links */}
-              <Socials github={content.github} linkedin={content.linkedin} />
+              <Box className="animate__animated animate__fadeIn" style={{ animationDelay: '0.8s' }}>
+                <Socials github={content.github} linkedin={content.linkedin} />
+              </Box>
             </Stack>
           </Grid>
 
           {/* Right column — lightweight terminal-style card (desktop only) */}
-          <Grid size={{ xs: 12, lg: 4 }} sx={{ display: { xs: 'none', lg: 'block' } }}>
+          <Grid
+            size={{ xs: 12, lg: 4 }}
+            className="animate__animated animate__fadeInRight"
+            style={{ animationDelay: '0.5s' }}
+            sx={{ display: { xs: 'none', lg: 'block' } }}
+          >
             <Box
               sx={{
                 bgcolor: '#161616',
@@ -91,19 +125,8 @@ const Hero: FC = async () => {
                 boxShadow: '0 24px 48px rgba(14,14,14,0.25)',
               }}
             >
-              <Box sx={{ color: '#f0523d', mb: 1.5 }}>$ whoami</Box>
-              <Box sx={{ color: '#4dc3ff' }}>victor_mithamo</Box>
-              <Box sx={{ color: '#797979', mt: 1.5, mb: 1.5 }}>$ stack --primary</Box>
-              <Box>java · spring-boot · microservices</Box>
-              <Box>react · next.js · node.js</Box>
-              <Box>postgresql · mongodb · redis</Box>
-              <Box sx={{ color: '#2e9e5b', mt: 1.5 }}>$ status: open_to_work</Box>
-              <Box sx={{ color: '#f6f6f6' }}>
-                <Box component="span" sx={{ color: '#f0523d' }}>&gt;</Box> book a call → /contact
-              </Box>
-              <Box sx={{ color: '#4dc3ff', animation: 'blink 1s step-end infinite', '@keyframes blink': { '50%': { opacity: 0 } } }}>
-                ▌
-              </Box>
+              {/* Lines type out sequentially via the custom Terminal typewriter */}
+              <Terminal />
             </Box>
           </Grid>
         </Grid>

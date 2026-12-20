@@ -55,7 +55,7 @@ const PortalLoginForm: FC = () => {
   return (
     <Box sx={{ minHeight: '70vh', display: 'flex', alignItems: 'center', py: 8 }}>
       <Container maxWidth="xs">
-        <Card>
+        <Card className="animate__animated animate__fadeInUp">
           <CardContent sx={{ p: 4 }}>
             <Typography variant="overline" color="primary.main">
               {'//'} portal

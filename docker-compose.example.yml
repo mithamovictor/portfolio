@@ -1,13 +1,13 @@
 name: portfolio
 
 # Production template — DO NOT use directly.
-# The deploy pipeline replaces every placeholder below with a value from
-# secrets/variables, then renames this file to docker-compose.yml.
+# The deploy pipeline copies this file to docker-compose.yml and replaces
+# every __PLACEHOLDER__ below with a value from secrets/variables.
 #
 # Public exposure rules (non-default ports only):
-#   • web app        → __WEB_PORT__:3100 inside container (map to 443 via proxy)
+#   • web app        → __WEB_PORT__:3100 inside container
 #   • MongoDB        → internal only (no host port — use the GUI or a tunnel)
-#   • Mongo Express  → __MONGO_EXPRESS_PORT__:8081 (web GUI)
+#   • Mongonaut GUI  → __MONGONAUT_PORT__:8081 (web GUI, first visit: /setup)
 #   • RustFS GUI     → __RUSTFS_CONSOLE_PORT__:9100
 #   • RustFS S3      → internal to the compose network only
 
@@ -18,8 +18,10 @@ x-health: &health
   start_period: 20s
 
 services:
+  # ── Next.js portfolio + portal + API ──────────────────────────────────────
   web:
     container_name: pf_web
+    image: __WEB_IMAGE__
     build: .
     restart: always
     ports:
@@ -28,7 +30,7 @@ services:
       NODE_ENV: production
       PORT: '3100'
       NEXT_PUBLIC_SITE_URL: __NEXT_PUBLIC_SITE_URL__
-      MONGODB_URI: __MONGODB_URI__
+      MONGODB_URI: mongodb://__MONGO_USER__:__MONGO_PASSWORD__@mongo:27017/__MONGO_DB__?authSource=admin
       JWT_SECRET: __JWT_SECRET__
       ADMIN_EMAIL: __ADMIN_EMAIL__
       ADMIN_PASSWORD: __ADMIN_PASSWORD__
@@ -44,6 +46,7 @@ services:
       RUSTFS_SECRET_KEY: __S3_SECRET_KEY__
       RUSTFS_BUCKET: __S3_BUCKET__
       NEXT_PUBLIC_CALENDLY_URL: __NEXT_PUBLIC_CALENDLY_URL__
+      INACTIVITY_TIMEOUT_MS: __INACTIVITY_TIMEOUT_MS__
     depends_on:
       mongo:
         condition: service_healthy
@@ -59,30 +62,35 @@ services:
       MONGO_INITDB_ROOT_USERNAME: __MONGO_USER__
       MONGO_INITDB_ROOT_PASSWORD: __MONGO_PASSWORD__
       MONGO_INITDB_DATABASE: __MONGO_DB__
-    # No `ports:` — MongoDB is internal to the compose network only.
-    # External access goes through Mongo Express or an SSH tunnel.
+    # No `ports:` — internal to the compose network only.
+    # Browse via the Mongonaut GUI or MongoDB Compass through
+    # ./scripts/compass-tunnel.sh.
     volumes:
       - mongo_data:/data/db
     healthcheck:
       <<: *health
-      test: ['CMD-SHELL', 'mongosh --quiet --eval "db.adminCommand({ ping: 1 })" "mongodb://$$MONGO_INITDB_ROOT_USERNAME:$$MONGO_INITDB_ROOT_PASSWORD@localhost:27017/admin?authSource=admin" >/dev/null 2>&1 || exit 1']
+      test:
+        [
+          'CMD-SHELL',
+          'mongosh --quiet --eval "db.adminCommand({ ping: 1 })" "mongodb://$$MONGO_INITDB_ROOT_USERNAME:$$MONGO_INITDB_ROOT_PASSWORD@localhost:27017/admin?authSource=admin" >/dev/null 2>&1 || exit 1',
+        ]
 
-  # ── Mongo Express — web GUI for browsing the DB ───────────────────────────
-  mongo-express:
-    container_name: pf_mongo_express
-    image: mongo-express:latest
+  # ── Mongonaut — web GUI for browsing the DB ───────────────────────────────
+  # UI on NON-DEFAULT port → http://<host>:__MONGONAUT_PORT__ (first visit: /setup)
+  mongonaut:
+    container_name: pf_mongonaut
+    image: thezucompany/mongonaut:latest
     restart: always
-    environment:
-      ME_CONFIG_MONGODB_URL: mongodb://__MONGO_USER__:__MONGO_PASSWORD__@mongo:27017/?authSource=admin
-      ME_CONFIG_BASICAUTH_USERNAME: __MONGO_USER__
-      ME_CONFIG_BASICAUTH_PASSWORD: __MONGO_PASSWORD__
-      ME_CONFIG_SITE_TITLE: Portfolio DB
     ports:
-      - '__MONGO_EXPRESS_PORT__:8081'
+      - '__MONGONAUT_PORT__:8081'
+    environment:
+      MONGO_CONNECTION_URL: mongodb://__MONGO_USER__:__MONGO_PASSWORD__@mongo:27017/__MONGO_DB__?authSource=admin
+      MONGONAUT_AUTH_SECRET: __MONGONAUT_AUTH_SECRET__
     depends_on:
       mongo:
         condition: service_healthy
 
+  # ── RustFS — S3-compatible object storage for code zips ───────────────────
   rustfs:
     container_name: pf_rustfs
     image: rustfs/rustfs:latest
@@ -92,10 +100,12 @@ services:
       RUSTFS_ACCESS_KEY: __S3_ACCESS_KEY__
       RUSTFS_SECRET_KEY: __S3_SECRET_KEY__
       RUSTFS_ADDRESS: ':9000'
+      # Console GUI on a NON-DEFAULT port — the only RustFS surface exposed
       RUSTFS_CONSOLE_ADDRESS: ':9100'
       RUSTFS_CONSOLE_ENABLE: 'true'
     ports:
-      # S3 API: no host port — internal only
+      # S3 API stays internal to the compose network (no host port).
+      # Console GUI → http://<host>:__RUSTFS_CONSOLE_PORT__
       - '__RUSTFS_CONSOLE_PORT__:9100'
     volumes:
       - rustfs_data:/data
@@ -103,6 +113,7 @@ services:
       <<: *health
       test: ['CMD-SHELL', 'wget -q -O /dev/null http://localhost:9000/health || exit 1']
 
+  # ── One-shot bucket bootstrap ─────────────────────────────────────────────
   storage-init:
     container_name: pf_storage_init
     image: amazon/aws-cli:latest

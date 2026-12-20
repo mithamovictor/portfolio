@@ -1,4 +1,4 @@
-name: Deploy Portfolio to Kubernetes
+name: Deploy Portfolio
 
 on:
   push:
@@ -7,11 +7,8 @@ on:
 env:
   REGISTRY: ghcr.io
   IMAGE_NAME: ${{ github.repository }}
-  NAMESPACE: portfolio
-  APP_NAME: portfolio
-  PNPM_VERSION: 11.8.0
-  NODE_VERSION: 24
-  DEV_TO_API_URL: ${{ vars.DEV_TO_API_URL }}
+  PNPM_VERSION: 12.29.0
+  NODE_VERSION: 26.15.0
 
 jobs:
   validate-secrets:
@@ -22,44 +19,50 @@ jobs:
         run: |
           MISSING_ITEMS=()
 
-          # Check KUBE_CONFIG secret
-          if [ -z "${{ secrets.KUBE_CONFIG }}" ]; then
-            MISSING_ITEMS+=("KUBE_CONFIG (secret)")
-          fi
+          # Required secrets
+          for s in JWT_SECRET ADMIN_PASSWORD DEV_TO_API_KEY BREVO_API_KEY PAYSTACK_SECRET_KEY MONGONAUT_AUTH_SECRET MONGO_PASSWORD S3_ACCESS_KEY S3_SECRET_KEY; do
+            if [ -z "${!s}" ]; then
+              MISSING_ITEMS+=("$s (secret)")
+            fi
+          done
 
-          # Check DEV_TO_API_KEY secret
-          if [ -z "${{ secrets.DEV_TO_API_KEY }}" ]; then
-            MISSING_ITEMS+=("DEV_TO_API_KEY (secret)")
-          fi
-
-          # Check BREVO_API_KEY secret
-          if [ -z "${{ secrets.BREVO_API_KEY }}" ]; then
-            MISSING_ITEMS+=("BREVO_API_KEY (secret)")
-          fi
-
-          # Check DEV_TO_API_URL variable
-          if [ -z "${{ env.DEV_TO_API_URL }}" ]; then
-            MISSING_ITEMS+=("DEV_TO_API_URL (variable)")
-          fi
+          # Required variables
+          for v in NEXT_PUBLIC_SITE_URL DEV_TO_API_URL ADMIN_EMAIL PORTFOLIO_OWNER_EMAIL BREVO_FROM_EMAIL BREVO_FROM_NAME NEXT_PUBLIC_CALENDLY_URL MONGO_USER MONGO_DB S3_BUCKET S3_REGION; do
+            if [ -z "${!v}" ]; then
+              MISSING_ITEMS+=("$v (variable)")
+            fi
+          done
 
           if [ ${#MISSING_ITEMS[@]} -gt 0 ]; then
             echo "❌ Missing required secrets/variables:"
             printf '%s\n' "${MISSING_ITEMS[@]}"
             echo ""
-            echo "📝 Please set the following in GitHub:"
-            echo "   Repository Settings → Secrets and Variables → Actions"
-            echo ""
-            echo "Required secrets:"
-            echo "  - KUBE_CONFIG: Your Kubernetes config file (base64 encoded)"
-            echo "  - DEV_TO_API_KEY: Dev.to API key for portfolio"
-            echo "  - BREVO_API_KEY: Brevo API key for email"
-            echo ""
-            echo "Required variables:"
-            echo "  - DEV_TO_API_URL: Dev.to API base URL"
+            echo "📝 Set them in GitHub → Settings → Secrets and Variables → Actions"
             exit 1
           fi
 
           echo "✅ All required secrets and variables are configured"
+        env:
+          JWT_SECRET: ${{ secrets.JWT_SECRET }}
+          ADMIN_PASSWORD: ${{ secrets.ADMIN_PASSWORD }}
+          DEV_TO_API_KEY: ${{ secrets.DEV_TO_API_KEY }}
+          BREVO_API_KEY: ${{ secrets.BREVO_API_KEY }}
+          PAYSTACK_SECRET_KEY: ${{ secrets.PAYSTACK_SECRET_KEY }}
+          MONGONAUT_AUTH_SECRET: ${{ secrets.MONGONAUT_AUTH_SECRET }}
+          MONGO_PASSWORD: ${{ secrets.MONGO_PASSWORD }}
+          S3_ACCESS_KEY: ${{ secrets.S3_ACCESS_KEY }}
+          S3_SECRET_KEY: ${{ secrets.S3_SECRET_KEY }}
+          NEXT_PUBLIC_SITE_URL: ${{ vars.NEXT_PUBLIC_SITE_URL }}
+          DEV_TO_API_URL: ${{ vars.DEV_TO_API_URL }}
+          ADMIN_EMAIL: ${{ vars.ADMIN_EMAIL }}
+          PORTFOLIO_OWNER_EMAIL: ${{ vars.PORTFOLIO_OWNER_EMAIL }}
+          BREVO_FROM_EMAIL: ${{ vars.BREVO_FROM_EMAIL }}
+          BREVO_FROM_NAME: ${{ vars.BREVO_FROM_NAME }}
+          NEXT_PUBLIC_CALENDLY_URL: ${{ vars.NEXT_PUBLIC_CALENDLY_URL }}
+          MONGO_USER: ${{ vars.MONGO_USER }}
+          MONGO_DB: ${{ vars.MONGO_DB }}
+          S3_BUCKET: ${{ vars.S3_BUCKET }}
+          S3_REGION: ${{ vars.S3_REGION }}
 
   code-security:
     needs: validate-secrets
@@ -153,6 +156,12 @@ jobs:
   deploy:
     needs: [code-security, build]
     runs-on: [self-hosted, alma9]
+    permissions:
+      contents: read
+      packages: read
+
+    outputs:
+      prev_image: ${{ steps.previous-state.outputs.prev_image }}
 
     concurrency:
       group: deploy-portfolio-${{ github.ref_name }}
@@ -161,374 +170,275 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: 🔧 Set up kubectl
-        uses: azure/setup-kubectl@v3
+      - name: 🔐 Login to GitHub Container Registry
+        uses: docker/login-action@v3
         with:
-          version: 'v1.28.0'
+          registry: ${{ env.REGISTRY }}
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
 
-      - name: 🏗️ Configure kubectl context
+      - name: 📄 Materialize compose + env from templates
         env:
-          KUBE_CONFIG: ${{ secrets.KUBE_CONFIG }}
-        run: |
-          mkdir -p $HOME/.kube
-          echo "$KUBE_CONFIG" | base64 -d > $HOME/.kube/config
-          chmod 600 $HOME/.kube/config
-          kubectl cluster-info
-
-      - name: 📝 Create namespace
-        env:
-          NAMESPACE: ${{ env.NAMESPACE }}
-        run: |
-          kubectl create namespace "$NAMESPACE" --dry-run=client -o yaml | kubectl apply -f -
-
-      - name: 🔐 Create environment secret
-        env:
-          APP_NAME: ${{ env.APP_NAME }}
+          WEB_IMAGE: ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}:${{ github.sha }}
+          WEB_PORT: ${{ vars.WEB_PORT }}
+          MONGONAUT_PORT: ${{ vars.MONGONAUT_PORT }}
+          RUSTFS_CONSOLE_PORT: ${{ vars.RUSTFS_CONSOLE_PORT }}
+          NEXT_PUBLIC_SITE_URL: ${{ vars.NEXT_PUBLIC_SITE_URL }}
+          MONGO_USER: ${{ vars.MONGO_USER }}
+          MONGO_PASSWORD: ${{ secrets.MONGO_PASSWORD }}
+          MONGO_DB: ${{ vars.MONGO_DB }}
+          JWT_SECRET: ${{ secrets.JWT_SECRET }}
+          ADMIN_EMAIL: ${{ vars.ADMIN_EMAIL }}
+          ADMIN_PASSWORD: ${{ secrets.ADMIN_PASSWORD }}
+          PORTFOLIO_OWNER_EMAIL: ${{ vars.PORTFOLIO_OWNER_EMAIL }}
           BREVO_API_KEY: ${{ secrets.BREVO_API_KEY }}
+          BREVO_FROM_EMAIL: ${{ vars.BREVO_FROM_EMAIL }}
+          BREVO_FROM_NAME: ${{ vars.BREVO_FROM_NAME }}
+          DEV_TO_API_URL: ${{ vars.DEV_TO_API_URL }}
           DEV_TO_API_KEY: ${{ secrets.DEV_TO_API_KEY }}
-          DEV_TO_API_URL: ${{ env.DEV_TO_API_URL }}
-          NAMESPACE: ${{ env.NAMESPACE }}
+          PAYSTACK_SECRET_KEY: ${{ secrets.PAYSTACK_SECRET_KEY }}
+          S3_ACCESS_KEY: ${{ secrets.S3_ACCESS_KEY }}
+          S3_SECRET_KEY: ${{ secrets.S3_SECRET_KEY }}
+          S3_BUCKET: ${{ vars.S3_BUCKET }}
+          S3_REGION: ${{ vars.S3_REGION }}
+          NEXT_PUBLIC_CALENDLY_URL: ${{ vars.NEXT_PUBLIC_CALENDLY_URL }}
+          INACTIVITY_TIMEOUT_MS: ${{ vars.INACTIVITY_TIMEOUT_MS }}
+          MONGONAUT_AUTH_SECRET: ${{ secrets.MONGONAUT_AUTH_SECRET }}
         run: |
-          kubectl create secret generic "$APP_NAME-env" \
-            --from-literal=BREVO_API_KEY="$BREVO_API_KEY" \
-            --from-literal=DEV_TO_API_KEY="$DEV_TO_API_KEY" \
-            --from-literal=DEV_TO_API_URL="$DEV_TO_API_URL" \
-            -n "$NAMESPACE" \
-            --dry-run=client -o yaml | kubectl apply -f -
+          set -euo pipefail
 
-      - name: 💾 Save current deployment state
-        id: previous-state
-        continue-on-error: true
-        env:
-          APP_NAME: ${{ env.APP_NAME }}
-          GITHUB_REF_NAME: ${{ github.ref_name }}
-          NAMESPACE: ${{ env.NAMESPACE }}
-        run: |
-          DEPLOYMENT_NAME="$APP_NAME-$GITHUB_REF_NAME"
-          echo "deployment_name=$DEPLOYMENT_NAME" >> $GITHUB_OUTPUT
+          # Defaults for optional variables
+          WEB_PORT="${WEB_PORT:-3100}"
+          MONGONAUT_PORT="${MONGONAUT_PORT:-8082}"
+          RUSTFS_CONSOLE_PORT="${RUSTFS_CONSOLE_PORT:-9100}"
+          INACTIVITY_TIMEOUT_MS="${INACTIVITY_TIMEOUT_MS:-60000}"
 
-          CURRENT_REPLICAS=$(kubectl get deployment "$DEPLOYMENT_NAME" -n "$NAMESPACE" -o jsonpath='{.spec.replicas}' 2>/dev/null || echo "0")
-          CURRENT_IMAGE=$(kubectl get deployment "$DEPLOYMENT_NAME" -n "$NAMESPACE" -o jsonpath='{.spec.template.spec.containers[0].image}' 2>/dev/null || echo "")
+          cp docker-compose.example.yml docker-compose.yml
+          cp .env.example .env
 
-          echo "current_replicas=$CURRENT_REPLICAS" >> $GITHUB_OUTPUT
-          echo "current_image=$CURRENT_IMAGE" >> $GITHUB_OUTPUT
+          # Substitute every __PLACEHOLDER__ in both files
+          declare -A SUBS=(
+            [__WEB_IMAGE__]="$WEB_IMAGE"
+            [__WEB_PORT__]="$WEB_PORT"
+            [__MONGONAUT_PORT__]="$MONGONAUT_PORT"
+            [__RUSTFS_CONSOLE_PORT__]="$RUSTFS_CONSOLE_PORT"
+            [__NEXT_PUBLIC_SITE_URL__]="$NEXT_PUBLIC_SITE_URL"
+            [__MONGO_USER__]="$MONGO_USER"
+            [__MONGO_PASSWORD__]="$MONGO_PASSWORD"
+            [__MONGO_DB__]="$MONGO_DB"
+            [__JWT_SECRET__]="$JWT_SECRET"
+            [__ADMIN_EMAIL__]="$ADMIN_EMAIL"
+            [__ADMIN_PASSWORD__]="$ADMIN_PASSWORD"
+            [__PORTFOLIO_OWNER_EMAIL__]="$PORTFOLIO_OWNER_EMAIL"
+            [__BREVO_API_KEY__]="$BREVO_API_KEY"
+            [__BREVO_FROM_EMAIL__]="$BREVO_FROM_EMAIL"
+            [__BREVO_FROM_NAME__]="$BREVO_FROM_NAME"
+            [__DEV_TO_API_URL__]="$DEV_TO_API_URL"
+            [__DEV_TO_API_KEY__]="$DEV_TO_API_KEY"
+            [__PAYSTACK_SECRET_KEY__]="$PAYSTACK_SECRET_KEY"
+            [__S3_ACCESS_KEY__]="$S3_ACCESS_KEY"
+            [__S3_SECRET_KEY__]="$S3_SECRET_KEY"
+            [__S3_BUCKET__]="$S3_BUCKET"
+            [__S3_REGION__]="$S3_REGION"
+            [__NEXT_PUBLIC_CALENDLY_URL__]="$NEXT_PUBLIC_CALENDLY_URL"
+            [__INACTIVITY_TIMEOUT_MS__]="$INACTIVITY_TIMEOUT_MS"
+            [__MONGONAUT_AUTH_SECRET__]="$MONGONAUT_AUTH_SECRET"
+          )
 
-          if [ -n "$CURRENT_IMAGE" ]; then
-            echo "✅ Saved previous deployment state:"
-            echo "  - Replicas: $CURRENT_REPLICAS"
-            echo "  - Image: $CURRENT_IMAGE"
-          else
-            echo "ℹ️ No previous deployment found (first deployment)"
+          # Replace placeholders via bash string substitution — values may
+          # contain sed/regex metacharacters (& | / \) so no sed is used.
+          # NOTE: the replacement must stay unquoted — quotes would be
+          # inserted literally into the output.
+          replace_placeholders() {
+            local f="$1" k line tmp
+            tmp=$(mktemp)
+            while IFS= read -r line || [ -n "$line" ]; do
+              for k in "${!SUBS[@]}"; do
+                line="${line//"$k"/${SUBS[$k]}}"
+              done
+              printf '%s\n' "$line"
+            done < "$f" > "$tmp"
+            cat "$tmp" > "$f" && rm -f "$tmp"
+          }
+
+          for f in docker-compose.yml .env; do
+            replace_placeholders "$f"
+          done
+
+          # Fail loudly if any placeholder survived substitution
+          # (comment lines are ignored — they mention __PLACEHOLDER__ literally)
+          if grep -vE '^[[:space:]]*#' docker-compose.yml .env | grep -oE '__[A-Z0-9_]+__' | sort -u | grep .; then
+            echo "❌ Unsubstituted placeholders remain:"
+            grep -vE '^[[:space:]]*#' docker-compose.yml .env | grep -oE '__[A-Z0-9_]+__' | sort -u
+            exit 1
           fi
 
-      - name: 📦 Deploy to Kubernetes
-        env:
-          APP_NAME: ${{ env.APP_NAME }}
-          NAMESPACE: ${{ env.NAMESPACE }}
-          REGISTRY: ${{ env.REGISTRY }}
-          IMAGE_NAME: ${{ env.IMAGE_NAME }}
-          GITHUB_SHA: ${{ github.sha }}
-          GITHUB_REF_NAME: ${{ github.ref_name }}
-        run: |
-          kubectl apply -f - <<EOF
-          ---
-          apiVersion: apps/v1
-          kind: Deployment
-          metadata:
-            name: $APP_NAME
-            namespace: $NAMESPACE
-            labels:
-              app: $APP_NAME
-              branch: $GITHUB_REF_NAME
-          spec:
-            replicas: 1
-            strategy:
-              type: RollingUpdate
-              rollingUpdate:
-                maxSurge: 1
-                maxUnavailable: 0
-            selector:
-              matchLabels:
-                app: $APP_NAME
-                branch: $GITHUB_REF_NAME
-            template:
-              metadata:
-                labels:
-                  app: $APP_NAME
-                  branch: $GITHUB_REF_NAME
-              spec:
-                containers:
-                  - name: $APP_NAME
-                    image: $REGISTRY/$IMAGE_NAME:$GITHUB_SHA
-                    imagePullPolicy: Always
-                    ports:
-                      - name: http
-                        containerPort: 3000
-                    env:
-                      - name: BREVO_API_KEY
-                        valueFrom:
-                          secretKeyRef:
-                            name: $APP_NAME-env
-                            key: BREVO_API_KEY
-                      - name: DEV_TO_API_KEY
-                        valueFrom:
-                          secretKeyRef:
-                            name: $APP_NAME-env
-                            key: DEV_TO_API_KEY
-                      - name: DEV_TO_API_URL
-                        valueFrom:
-                          secretKeyRef:
-                            name: $APP_NAME-env
-                            key: DEV_TO_API_URL
-                      - name: NODE_ENV
-                        value: "production"
-                    resources:
-                      requests:
-                        cpu: 100m
-                        memory: 256Mi
-                      limits:
-                        cpu: 500m
-                        memory: 512Mi
-                    livenessProbe:
-                      httpGet:
-                        path: /
-                        port: http
-                      initialDelaySeconds: 30
-                      periodSeconds: 10
-                      timeoutSeconds: 5
-                      failureThreshold: 3
-                    readinessProbe:
-                      httpGet:
-                        path: /
-                        port: http
-                      initialDelaySeconds: 10
-                      periodSeconds: 5
-                      timeoutSeconds: 3
-                      failureThreshold: 2
-          ---
-          apiVersion: v1
-          kind: Service
-          metadata:
-            name: $APP_NAME
-            namespace: $NAMESPACE
-            labels:
-              app: $APP_NAME
-              branch: $GITHUB_REF_NAME
-          spec:
-            type: ClusterIP
-            selector:
-              app: $APP_NAME
-              branch: $GITHUB_REF_NAME
-            ports:
-              - name: http
-                port: 3000
-                targetPort: http
-          ---
-          apiVersion: networking.k8s.io/v1
-          kind: Ingress
-          metadata:
-            name: $APP_NAME
-            namespace: $NAMESPACE
-            labels:
-              app: $APP_NAME
-            annotations:
-              cert-manager.io/cluster-issuer: letsencrypt-prod
-              kubernetes.io/ingress.class: nginx
-          spec:
-            tls:
-              - hosts:
-                  - mithamo.cc
-                secretName: $APP_NAME-tls
-            rules:
-              - host: mithamo.cc
-                http:
-                  paths:
-                    - path: /
-                      pathType: Prefix
-                      backend:
-                        service:
-                          name: $APP_NAME
-                          port:
-                            number: 3000
-          EOF
+          docker compose config -q
+          echo "✅ docker-compose.yml and .env materialized"
 
-      - name: ⏳ Wait for deployment rollout
-        env:
-          APP_NAME: ${{ env.APP_NAME }}
-          NAMESPACE: ${{ env.NAMESPACE }}
+      - name: 💾 Save current web image
+        id: previous-state
+        continue-on-error: true
         run: |
-          kubectl rollout status deployment/"$APP_NAME" -n "$NAMESPACE" --timeout=5m
+          PREV=$(docker inspect pf_web --format '{{.Config.Image}}' 2>/dev/null || true)
+          echo "prev_image=$PREV" >> "$GITHUB_OUTPUT"
+          if [ -n "$PREV" ]; then
+            echo "Previous web image: $PREV"
+          else
+            echo "No previous deployment found (first deploy)"
+          fi
 
-  test-deployment:
+      - name: 📥 Pull images
+        run: docker compose pull
+
+      - name: 🚀 Deploy with docker compose
+        run: docker compose up -d
+
+      - name: 📊 Deployment summary
+        env:
+          WEB_IMAGE: ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}:${{ github.sha }}
+          WEB_PORT: ${{ vars.WEB_PORT }}
+        run: |
+          {
+            echo "## 🚀 Portfolio Deployment"
+            echo ""
+            echo "- **Image**: $WEB_IMAGE"
+            echo "- **Compose services**: web, mongo, mongonaut, rustfs, storage-init"
+            echo "- **App URL**: http://localhost:${WEB_PORT:-3100}"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+  verify:
     needs: deploy
     runs-on: [self-hosted, alma9]
 
     steps:
-      - name: 🔧 Set up kubectl
-        uses: azure/setup-kubectl@v3
-        with:
-          version: 'v1.28.0'
-
-      - name: 🏗️ Configure kubectl context
-        env:
-          KUBE_CONFIG: ${{ secrets.KUBE_CONFIG }}
-        run: |
-          mkdir -p $HOME/.kube
-          echo "$KUBE_CONFIG" | base64 -d > $HOME/.kube/config
-          chmod 600 $HOME/.kube/config
-
       - name: ✅ Health check
-        id: health-check
         env:
-          APP_NAME: ${{ env.APP_NAME }}
-          NAMESPACE: ${{ env.NAMESPACE }}
-          GITHUB_REF_NAME: ${{ github.ref_name }}
+          WEB_PORT: ${{ vars.WEB_PORT }}
         run: |
-          SERVICE_NAME="$APP_NAME"
-          SERVICE_IP=$(kubectl get service "$SERVICE_NAME" -n "$NAMESPACE" -o jsonpath='{.spec.clusterIP}' || echo "")
-
-          if [ -z "$SERVICE_IP" ]; then
-            echo "❌ Could not find Service IP for $SERVICE_NAME"
-            kubectl get svc -n "$NAMESPACE"
-            exit 1
-          fi
-
-          echo "Checking health at http://$SERVICE_IP:3000"
-
-          for i in {1..20}; do
-            echo "Attempt $i: Waiting for application..."
-            if kubectl run -n "$NAMESPACE" --rm -i --restart=Never --image=curlimages/curl:latest curl-check-$i -- curl -s -f "http://$SERVICE_IP:3000" > /dev/null 2>&1; then
+          PORT="${WEB_PORT:-3100}"
+          echo "Checking http://localhost:$PORT"
+          for i in $(seq 1 30); do
+            if curl -fsS --connect-timeout 5 "http://localhost:$PORT/" > /dev/null 2>&1; then
               echo "✅ Application is healthy"
-              echo "health_status=success" >> $GITHUB_OUTPUT
               exit 0
             fi
-            echo "Retrying in 10 seconds..."
+            echo "Attempt $i failed — retrying in 10s..."
             sleep 10
           done
-
-          echo "❌ Application failed to start or is unreachable after 200 seconds"
-          echo "health_status=failed" >> $GITHUB_OUTPUT
-          echo ""
-          echo "--- POD STATUS ---"
-          kubectl get pods -n "$NAMESPACE" -l app="$APP_NAME",branch="$GITHUB_REF_NAME"
-
-          echo ""
-          echo "--- SERVICE DETAILS ---"
-          kubectl describe service "$SERVICE_NAME" -n "$NAMESPACE"
-
-          echo ""
-          echo "--- ENDPOINTS ---"
-          kubectl get endpoints "$SERVICE_NAME" -n "$NAMESPACE"
-
-          echo ""
-          echo "--- RECENT POD LOGS ---"
-          POD_NAME=$(kubectl get pods -n "$NAMESPACE" -l app="$APP_NAME",branch="$GITHUB_REF_NAME" -o jsonpath='{.items[0].metadata.name}' || echo "")
-          if [ -n "$POD_NAME" ]; then
-            kubectl logs "$POD_NAME" -n "$NAMESPACE" --tail=50
-          fi
+          echo "❌ Application unreachable after 300s"
+          docker ps --filter name=pf_ --format 'table {{.Names}}\t{{.Status}}\t{{.Ports}}'
           exit 1
 
-      - name: 🔍 Deployment status
+      - name: 📋 Container status
         if: success()
-        env:
-          APP_NAME: ${{ env.APP_NAME }}
-          NAMESPACE: ${{ env.NAMESPACE }}
-          GITHUB_REF_NAME: ${{ github.ref_name }}
-        run: |
-          echo "### Deployment Status"
-          kubectl get deployment -n "$NAMESPACE" -l app="$APP_NAME"
-          echo ""
-          echo "### Pods"
-          kubectl get pods -n "$NAMESPACE" -l app="$APP_NAME",branch="$GITHUB_REF_NAME" -o wide
-          echo ""
-          echo "### Services"
-          kubectl get svc -n "$NAMESPACE" -l app="$APP_NAME"
-          echo ""
-          echo "### Ingress"
-          kubectl get ingress -n "$NAMESPACE" -l app="$APP_NAME"
-
-      - name: 📊 Deployment summary
-        if: success()
-        env:
-          APP_NAME: ${{ env.APP_NAME }}
-          GITHUB_REF_NAME: ${{ github.ref_name }}
-          GITHUB_SHA: ${{ github.sha }}
-          REGISTRY: ${{ env.REGISTRY }}
-          IMAGE_NAME: ${{ env.IMAGE_NAME }}
-          NAMESPACE: ${{ env.NAMESPACE }}
-        run: |
-          {
-            echo "## 🎉 Portfolio Deployment Successful"
-            echo ""
-            echo "### Application Details"
-            echo "- **App**: $APP_NAME"
-            echo "- **Branch**: $GITHUB_REF_NAME"
-            echo "- **Image**: $REGISTRY/$IMAGE_NAME:$GITHUB_SHA"
-            echo "- **Namespace**: $NAMESPACE"
-            echo ""
-            echo "### Access URLs"
-            echo "- **URL**: https://mithamo.cc"
-          } >> $GITHUB_STEP_SUMMARY
+        run: docker ps --filter name=pf_ --format 'table {{.Names}}\t{{.Status}}\t{{.Ports}}'
 
   rollback:
-    if: failure() && needs.test-deployment.result == 'failure'
-    needs: [deploy, test-deployment]
+    if: failure() && needs.verify.result == 'failure'
+    needs: [deploy, verify]
     runs-on: [self-hosted, alma9]
 
     steps:
-      - name: 🔧 Set up kubectl
-        uses: azure/setup-kubectl@v3
-        with:
-          version: 'v1.28.0'
+      - uses: actions/checkout@v4
 
-      - name: 🏗️ Configure kubectl context
+      - name: 🔄 Rollback to previous image
         env:
-          KUBE_CONFIG: ${{ secrets.KUBE_CONFIG }}
+          PREV_IMAGE: ${{ needs.deploy.outputs.prev_image }}
+          WEB_PORT: ${{ vars.WEB_PORT }}
+          MONGONAUT_PORT: ${{ vars.MONGONAUT_PORT }}
+          RUSTFS_CONSOLE_PORT: ${{ vars.RUSTFS_CONSOLE_PORT }}
+          NEXT_PUBLIC_SITE_URL: ${{ vars.NEXT_PUBLIC_SITE_URL }}
+          MONGO_USER: ${{ vars.MONGO_USER }}
+          MONGO_PASSWORD: ${{ secrets.MONGO_PASSWORD }}
+          MONGO_DB: ${{ vars.MONGO_DB }}
+          JWT_SECRET: ${{ secrets.JWT_SECRET }}
+          ADMIN_EMAIL: ${{ vars.ADMIN_EMAIL }}
+          ADMIN_PASSWORD: ${{ secrets.ADMIN_PASSWORD }}
+          PORTFOLIO_OWNER_EMAIL: ${{ vars.PORTFOLIO_OWNER_EMAIL }}
+          BREVO_API_KEY: ${{ secrets.BREVO_API_KEY }}
+          BREVO_FROM_EMAIL: ${{ vars.BREVO_FROM_EMAIL }}
+          BREVO_FROM_NAME: ${{ vars.BREVO_FROM_NAME }}
+          DEV_TO_API_URL: ${{ vars.DEV_TO_API_URL }}
+          DEV_TO_API_KEY: ${{ secrets.DEV_TO_API_KEY }}
+          PAYSTACK_SECRET_KEY: ${{ secrets.PAYSTACK_SECRET_KEY }}
+          S3_ACCESS_KEY: ${{ secrets.S3_ACCESS_KEY }}
+          S3_SECRET_KEY: ${{ secrets.S3_SECRET_KEY }}
+          S3_BUCKET: ${{ vars.S3_BUCKET }}
+          S3_REGION: ${{ vars.S3_REGION }}
+          NEXT_PUBLIC_CALENDLY_URL: ${{ vars.NEXT_PUBLIC_CALENDLY_URL }}
+          INACTIVITY_TIMEOUT_MS: ${{ vars.INACTIVITY_TIMEOUT_MS }}
+          MONGONAUT_AUTH_SECRET: ${{ secrets.MONGONAUT_AUTH_SECRET }}
         run: |
-          mkdir -p $HOME/.kube
-          echo "$KUBE_CONFIG" | base64 -d > $HOME/.kube/config
-          chmod 600 $HOME/.kube/config
+          set -euo pipefail
 
-      - name: 💾 Retrieve previous state
-        id: previous-state
-        continue-on-error: true
-        env:
-          APP_NAME: ${{ env.APP_NAME }}
-          NAMESPACE: ${{ env.NAMESPACE }}
-        run: |
-          DEPLOYMENT_NAME="$APP_NAME"
-          echo "deployment_name=$DEPLOYMENT_NAME" >> $GITHUB_OUTPUT
-
-          CURRENT_IMAGE=$(kubectl get deployment "$DEPLOYMENT_NAME" -n "$NAMESPACE" -o jsonpath='{.spec.template.spec.containers[0].image}' 2>/dev/null || echo "")
-
-          echo "current_image=$CURRENT_IMAGE" >> $GITHUB_OUTPUT
-
-          if [ -n "$CURRENT_IMAGE" ]; then
-            echo "Current deployment image: $CURRENT_IMAGE"
-          else
-            echo "No previous deployment found"
+          if [ -z "$PREV_IMAGE" ]; then
+            echo "❌ Deployment failed and no previous image exists to roll back to."
+            exit 1
           fi
 
-      - name: 🔄 Rollback deployment
-        if: steps.previous-state.outputs.current_image != ''
-        env:
-          NAMESPACE: ${{ env.NAMESPACE }}
-          DEPLOYMENT_NAME: ${{ steps.previous-state.outputs.deployment_name }}
-        run: |
-          echo "⚠️ Deployment tests failed. Rolling back to previous version..."
+          WEB_IMAGE="$PREV_IMAGE"
+          WEB_PORT="${WEB_PORT:-3100}"
+          MONGONAUT_PORT="${MONGONAUT_PORT:-8082}"
+          RUSTFS_CONSOLE_PORT="${RUSTFS_CONSOLE_PORT:-9100}"
+          INACTIVITY_TIMEOUT_MS="${INACTIVITY_TIMEOUT_MS:-60000}"
 
-          kubectl rollout undo deployment/"$DEPLOYMENT_NAME" -n "$NAMESPACE"
+          cp docker-compose.example.yml docker-compose.yml
+          cp .env.example .env
 
-          kubectl rollout status deployment/"$DEPLOYMENT_NAME" -n "$NAMESPACE" --timeout=5m
+          declare -A SUBS=(
+            [__WEB_IMAGE__]="$WEB_IMAGE"
+            [__WEB_PORT__]="$WEB_PORT"
+            [__MONGONAUT_PORT__]="$MONGONAUT_PORT"
+            [__RUSTFS_CONSOLE_PORT__]="$RUSTFS_CONSOLE_PORT"
+            [__NEXT_PUBLIC_SITE_URL__]="$NEXT_PUBLIC_SITE_URL"
+            [__MONGO_USER__]="$MONGO_USER"
+            [__MONGO_PASSWORD__]="$MONGO_PASSWORD"
+            [__MONGO_DB__]="$MONGO_DB"
+            [__JWT_SECRET__]="$JWT_SECRET"
+            [__ADMIN_EMAIL__]="$ADMIN_EMAIL"
+            [__ADMIN_PASSWORD__]="$ADMIN_PASSWORD"
+            [__PORTFOLIO_OWNER_EMAIL__]="$PORTFOLIO_OWNER_EMAIL"
+            [__BREVO_API_KEY__]="$BREVO_API_KEY"
+            [__BREVO_FROM_EMAIL__]="$BREVO_FROM_EMAIL"
+            [__BREVO_FROM_NAME__]="$BREVO_FROM_NAME"
+            [__DEV_TO_API_URL__]="$DEV_TO_API_URL"
+            [__DEV_TO_API_KEY__]="$DEV_TO_API_KEY"
+            [__PAYSTACK_SECRET_KEY__]="$PAYSTACK_SECRET_KEY"
+            [__S3_ACCESS_KEY__]="$S3_ACCESS_KEY"
+            [__S3_SECRET_KEY__]="$S3_SECRET_KEY"
+            [__S3_BUCKET__]="$S3_BUCKET"
+            [__S3_REGION__]="$S3_REGION"
+            [__NEXT_PUBLIC_CALENDLY_URL__]="$NEXT_PUBLIC_CALENDLY_URL"
+            [__INACTIVITY_TIMEOUT_MS__]="$INACTIVITY_TIMEOUT_MS"
+            [__MONGONAUT_AUTH_SECRET__]="$MONGONAUT_AUTH_SECRET"
+          )
 
-          echo "✅ Rollback completed successfully"
-          echo ""
-          echo "--- ROLLED BACK DEPLOYMENT STATUS ---"
-          kubectl get deployment "$DEPLOYMENT_NAME" -n "$NAMESPACE" -o wide
+          replace_placeholders() {
+            local f="$1" k line tmp
+            tmp=$(mktemp)
+            while IFS= read -r line || [ -n "$line" ]; do
+              for k in "${!SUBS[@]}"; do
+                line="${line//"$k"/${SUBS[$k]}}"
+              done
+              printf '%s\n' "$line"
+            done < "$f" > "$tmp"
+            cat "$tmp" > "$f" && rm -f "$tmp"
+          }
 
-      - name: 🚨 Rollback notification
-        if: steps.previous-state.outputs.current_image == ''
-        run: |
-          echo "❌ Deployment tests failed and no previous version exists to rollback to."
-          echo "This was likely the first deployment. Please investigate the deployment logs above."
+          for f in docker-compose.yml .env; do
+            replace_placeholders "$f"
+          done
+
+          echo "⚠️ Rolling back web to $PREV_IMAGE"
+          docker compose up -d web
+
+          for i in $(seq 1 20); do
+            if curl -fsS --connect-timeout 5 "http://localhost:$WEB_PORT/" > /dev/null 2>&1; then
+              echo "✅ Rollback healthy"
+              exit 0
+            fi
+            sleep 10
+          done
+          echo "❌ Rollback health check failed"
           exit 1

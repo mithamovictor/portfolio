@@ -6,11 +6,11 @@ Personal portfolio + client portal built with **Next.js 16 (App Router)**, **Mon
 
 Only three things should be reachable publicly, and **none on default ports**:
 
-| Service | Exposure | Port |
-|---|---|---|
-| Portfolio web app | Public (behind your domain / TLS) | `3100` (not 3000) |
-| MongoDB Atlas | Atlas-managed TLS + SCRAM auth — never open 27017 | n/a (Atlas) |
-| RustFS console/GUI | Public GUI only | custom, e.g. `9100` (not 9001) |
+| Service            | Exposure                                          | Port                           |
+| ------------------ | ------------------------------------------------- | ------------------------------ |
+| Portfolio web app  | Public (behind your domain / TLS)                 | `3100` (not 3000)              |
+| MongoDB Atlas      | Atlas-managed TLS + SCRAM auth — never open 27017 | n/a (Atlas)                    |
+| RustFS console/GUI | Public GUI only                                   | custom, e.g. `9100` (not 9001) |
 
 The RustFS **S3 API port must stay internal** — the app stores zips there and hands out short-lived presigned URLs.
 
@@ -28,7 +28,7 @@ The RustFS **S3 API port must stay internal** — the app stores zips there and 
 ## Pages
 
 - `/` — hero, stats, services, featured projects, latest posts, booking CTA
-- `/portfolio` — all projects (DB-driven)
+- `/projects` — all projects (DB-driven)
 - `/posts` — dev.to articles
 - `/download` — free zips + paid code via Paystack (one-time emailed links)
 - `/contact` — Calendly card + message form (two-way threads at `/message/<token>`)

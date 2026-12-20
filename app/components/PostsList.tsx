@@ -1,18 +1,22 @@
 import { FC } from 'react';
-import Grid from '@mui/material/Grid';
+import Box from '@mui/material/Box';
+import Divider from '@mui/material/Divider';
 import Typography from '@mui/material/Typography';
 import PostItem from '@/app/components/PostItem';
-import { fetchDevToArticles } from '@/lib/devto';
+import { getBlogPosts } from '@/lib/blog';
+import { DevToArticle } from '@/lib/devto';
 
 /**
- * Blog list — server component that pulls published articles from the
- * dev.to API (cached for 5 minutes via fetch revalidate).
- * `limit` controls how many posts to show (homepage vs full page).
+ * Blog list — renders articles from the MongoDB `blogposts` cache
+ * (synced from dev.to daily at 02:00 GMT). Pass `posts` to render a
+ * pre-fetched page (used by /posts pagination); otherwise `limit`/`skip`
+ * are applied against the cache (homepage passes limit=4).
+ * Layout: vertical list of image-left/text-right rows.
  */
-const PostsList: FC<{ limit?: number }> = async ({ limit }) => {
-  const posts = await fetchDevToArticles(limit);
+const PostsList: FC<{ limit?: number; skip?: number; posts?: DevToArticle[] }> = async ({ limit, skip, posts }) => {
+  const items = posts ?? (await getBlogPosts({ limit, skip }));
 
-  if (posts.length === 0) {
+  if (items.length === 0) {
     return (
       <Typography sx={{ textAlign: 'center', py: 4 }} color="text.secondary">
         No posts available at the moment — check back soon.
@@ -21,13 +25,16 @@ const PostsList: FC<{ limit?: number }> = async ({ limit }) => {
   }
 
   return (
-    <Grid container spacing={3}>
-      {posts.map((post) => (
-        <Grid key={post.id} size={{ xs: 12, md: 6, lg: 4 }}>
-          <PostItem post={post} />
-        </Grid>
+    <Box sx={{ display: 'flex', flexDirection: 'column' }}>
+      {items.map((post, i) => (
+        <Box key={post.id}>
+          {i > 0 && <Divider sx={{ my: 1 }} />}
+          <Box sx={{ py: { xs: 2.5, sm: 4 } }}>
+            <PostItem post={post} />
+          </Box>
+        </Box>
       ))}
-    </Grid>
+    </Box>
   );
 };
 

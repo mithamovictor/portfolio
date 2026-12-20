@@ -24,7 +24,9 @@ export async function POST(req: NextRequest) {
     }
 
     const { projectId, email } = await req.json();
-    const cleanEmail = String(email || '').trim().toLowerCase();
+    const cleanEmail = String(email || '')
+      .trim()
+      .toLowerCase();
 
     if (!projectId) return NextResponse.json({ error: 'projectId is required.' }, { status: 400 });
     if (!EMAIL_RE.test(cleanEmail)) {
@@ -49,7 +51,7 @@ export async function POST(req: NextRequest) {
       projectTitle: project.title,
       email: cleanEmail,
       amount: project.price,
-      currency: 'KES',
+      currency: 'USD',
       paystackReference: reference,
       status: 'pending',
     });
@@ -57,7 +59,7 @@ export async function POST(req: NextRequest) {
     const callbackUrl = `${siteUrl()}/download?reference=${reference}`;
     const { authorizationUrl } = await initializeTransaction({
       email: cleanEmail,
-      amountKes: project.price,
+      amountUsd: project.price,
       reference,
       callbackUrl,
       metadata: { projectId: project._id.toString(), projectTitle: project.title },

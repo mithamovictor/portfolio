@@ -15,7 +15,7 @@ export async function GET(req: NextRequest) {
     await seedIfEmpty();
 
     const { searchParams } = new URL(req.url);
-    const filter: Record<string, unknown> = {};
+    const filter: Record<string, unknown> = { visible: { $ne: false } };
     if (searchParams.get('featured') === 'true') filter.featured = true;
     if (searchParams.get('downloadable') === 'true') filter.downloadable = true;
 
@@ -55,6 +55,7 @@ export async function POST(req: NextRequest) {
       link: body.link || '#',
       featured: Boolean(body.featured),
       downloadable: Boolean(body.downloadable),
+      visible: body.visible !== false,
       price: Number(body.price) || 0,
       order: Number(body.order) || 0,
     });

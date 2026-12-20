@@ -5,6 +5,9 @@ import DownloadClient from '@/app/download/DownloadClient';
 import SectionHeading from '@/app/components/SectionHeading';
 import { getProjects } from '@/lib/projects';
 
+// DB-driven page — must render per request so portal edits show up.
+export const dynamic = 'force-dynamic';
+
 /**
  * Code download page — lists every project flagged `downloadable`.
  * Free items download directly; paid items go through Paystack and

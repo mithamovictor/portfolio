@@ -17,6 +17,7 @@ import WorkIcon from '@mui/icons-material/Work';
 import MailIcon from '@mui/icons-material/Mail';
 import DownloadIcon from '@mui/icons-material/Download';
 import LogoutIcon from '@mui/icons-material/Logout';
+import PersonIcon from '@mui/icons-material/Person';
 
 /**
  * Portal sidebar — nav links for the admin dashboard plus a logout
@@ -28,6 +29,7 @@ const items = [
   { href: '/portal/projects', label: 'Projects', icon: <WorkIcon fontSize="small" /> },
   { href: '/portal/messages', label: 'Messages', icon: <MailIcon fontSize="small" /> },
   { href: '/portal/downloads', label: 'Sales & Downloads', icon: <DownloadIcon fontSize="small" /> },
+  { href: '/portal/profile', label: 'Profile', icon: <PersonIcon fontSize="small" /> },
 ];
 
 const PortalNav: FC<{ email: string }> = ({ email }) => {
@@ -47,14 +49,17 @@ const PortalNav: FC<{ email: string }> = ({ email }) => {
       sx={{
         width: { xs: '100%', md: 240 },
         flexShrink: 0,
-        border: '1px solid #e7e7e7',
+        border: '1px solid',
+        borderColor: 'divider',
         borderRadius: 3,
         bgcolor: 'background.paper',
         p: 2,
         height: 'fit-content',
       }}
     >
-      <Typography variant="overline" color="primary.main">{'//'} portal</Typography>
+      <Typography variant="overline" color="primary.main">
+        {'//'} portal
+      </Typography>
       <Typography variant="body2" color="text.secondary" sx={{ mb: 2, wordBreak: 'break-all' }}>
         {email}
       </Typography>
@@ -76,7 +81,10 @@ const PortalNav: FC<{ email: string }> = ({ email }) => {
               <ListItemIcon sx={{ minWidth: 36, color: active ? 'primary.main' : 'text.secondary' }}>
                 {item.icon}
               </ListItemIcon>
-              <ListItemText primary={item.label} slotProps={{ primary: { sx: { fontSize: '0.9rem', fontWeight: active ? 700 : 500 } } }} />
+              <ListItemText
+                primary={item.label}
+                slotProps={{ primary: { sx: { fontSize: '0.9rem', fontWeight: active ? 700 : 500 } } }}
+              />
             </ListItemButton>
           );
         })}

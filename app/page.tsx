@@ -14,14 +14,19 @@ import NavButton from '@/app/components/NavButton';
 import { getSiteContent } from '@/lib/content';
 import { getProjects } from '@/lib/projects';
 
+// DB + dev.to driven — must render per request. Prerendering at Docker
+// build time has no MONGODB_URI/DEV_TO_API_KEY, which baked in empty
+// projects and posts.
+export const dynamic = 'force-dynamic';
+
 /**
  * Homepage — single scrolling page in the tamalsen.dev style:
  * hero → stats → services → featured work → blog → CTA.
  * All content is fetched server-side from MongoDB / dev.to.
  */
 const Home: FC = async () => {
-  // Fetch content and featured projects in parallel
-  const [content, projects] = await Promise.all([getSiteContent(), getProjects({ featuredOnly: true, limit: 4 })]);
+  // Fetch content and the 4 most recent projects (by year) in parallel
+  const [content, projects] = await Promise.all([getSiteContent(), getProjects({ recent: true, limit: 4 })]);
 
   return (
     <>
@@ -30,20 +35,29 @@ const Home: FC = async () => {
       <Services services={content.services} />
 
       {/* Featured work */}
-      <Box component="section" className="dot-grid" sx={{ py: { xs: 8, md: 12 }, borderTop: '1px solid', borderColor: 'divider' }}>
+      <Box
+        component="section"
+        className="dot-grid"
+        sx={{ py: { xs: 8, md: 12 }, borderTop: '1px solid', borderColor: 'divider' }}
+      >
         <Container maxWidth="lg">
           <SectionHeading
             label="work"
-            title="Selected projects"
+            title="Projects"
             subtitle="A few things I've designed and built — from payment gateways to health-tech platforms."
           />
           <PortfolioList items={projects} />
           <Box sx={{ mt: 5 }}>
             <NavButton
-              href="/portfolio"
+              href="/projects"
               variant="outlined"
               endIcon={<ArrowForwardIcon />}
-              sx={{ borderColor: 'grey.500', color: 'text.primary', bgcolor: 'background.paper', '&:hover': { borderColor: 'primary.main', color: 'primary.main' } }}
+              sx={{
+                borderColor: 'grey.500',
+                color: 'text.primary',
+                bgcolor: 'background.paper',
+                '&:hover': { borderColor: 'primary.main', color: 'primary.main' },
+              }}
             >
               View all projects
             </NavButton>
@@ -65,13 +79,18 @@ const Home: FC = async () => {
             subtitle="Articles and tutorials published on dev.to."
           />
           {/* PostsList is an async server component — renders posts fetched from dev.to */}
-          <PostsList limit={3} />
+          <PostsList limit={4} />
           <Box sx={{ mt: 5 }}>
             <NavButton
               href="/posts"
               variant="outlined"
               endIcon={<ArrowForwardIcon />}
-              sx={{ borderColor: 'grey.500', color: 'text.primary', bgcolor: 'background.paper', '&:hover': { borderColor: 'primary.main', color: 'primary.main' } }}
+              sx={{
+                borderColor: 'grey.500',
+                color: 'text.primary',
+                bgcolor: 'background.paper',
+                '&:hover': { borderColor: 'primary.main', color: 'primary.main' },
+              }}
             >
               Read all posts
             </NavButton>

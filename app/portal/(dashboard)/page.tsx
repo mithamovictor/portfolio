@@ -43,13 +43,17 @@ const PortalHome: FC = async () => {
     { label: 'Messages', value: stats.messages, icon: <MailIcon color="primary" /> },
     { label: 'Unread', value: stats.unread, icon: <MailIcon color="warning" /> },
     { label: 'Paid orders', value: stats.purchases, icon: <PaidIcon color="success" /> },
-    { label: 'Revenue (KES)', value: stats.revenue.toLocaleString(), icon: <DownloadIcon color="secondary" /> },
+    { label: 'Revenue (USD)', value: `$${stats.revenue.toLocaleString()}`, icon: <DownloadIcon color="secondary" /> },
   ];
 
   return (
     <Box>
-      <Typography variant="h5" sx={{ fontWeight: 800, mb: 0.5 }}>Overview</Typography>
-      <Typography color="text.secondary" sx={{ mb: 4 }}>Portfolio at a glance.</Typography>
+      <Typography variant="h5" sx={{ fontWeight: 800, mb: 0.5 }}>
+        Overview
+      </Typography>
+      <Typography color="text.secondary" sx={{ mb: 4 }}>
+        Portfolio at a glance.
+      </Typography>
       <Grid container spacing={2.5}>
         {cards.map((c) => (
           <Grid key={c.label} size={{ xs: 12, sm: 6, md: 4 }}>
@@ -57,8 +61,12 @@ const PortalHome: FC = async () => {
               <CardContent sx={{ p: 3, display: 'flex', alignItems: 'center', gap: 2 }}>
                 {c.icon}
                 <Box>
-                  <Typography variant="h4" sx={{ fontWeight: 800, lineHeight: 1 }}>{c.value}</Typography>
-                  <Typography variant="caption" color="text.secondary">{c.label}</Typography>
+                  <Typography variant="h4" sx={{ fontWeight: 800, lineHeight: 1 }}>
+                    {c.value}
+                  </Typography>
+                  <Typography variant="caption" color="text.secondary">
+                    {c.label}
+                  </Typography>
                 </Box>
               </CardContent>
             </Card>

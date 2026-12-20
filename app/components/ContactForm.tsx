@@ -1,6 +1,7 @@
 'use client';
 
 import { FC, useState } from 'react';
+import toast from 'react-hot-toast';
 import Alert from '@mui/material/Alert';
 import Box from '@mui/material/Box';
 import Button from '@mui/material/Button';
@@ -16,14 +17,12 @@ import SendIcon from '@mui/icons-material/Send';
  * (two-way messaging).
  */
 const ContactForm: FC = () => {
-  const [status, setStatus] = useState<'idle' | 'sending' | 'success' | 'error'>('idle');
-  const [errorMsg, setErrorMsg] = useState('');
+  const [status, setStatus] = useState<'idle' | 'sending' | 'success'>('idle');
   const [threadUrl, setThreadUrl] = useState('');
 
   const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     setStatus('sending');
-    setErrorMsg('');
 
     const form = e.currentTarget;
     const formData = new FormData(form);
@@ -44,9 +43,11 @@ const ContactForm: FC = () => {
       setThreadUrl(data.threadUrl || '');
       setStatus('success');
       form.reset();
+      toast.success('Message sent — I\u2019ll get back to you shortly.');
     } catch (err) {
-      setErrorMsg(err instanceof Error ? err.message : 'Something went wrong');
-      setStatus('error');
+      // Transient failure → toast notification (top-right)
+      toast.error(err instanceof Error ? err.message : 'Something went wrong');
+      setStatus('idle');
     }
   };
 
@@ -60,10 +61,26 @@ const ContactForm: FC = () => {
           <TextField fullWidth required name="lastName" label="Last name" autoComplete="family-name" />
         </Grid>
         <Grid size={{ xs: 12 }}>
-          <TextField fullWidth required name="email" type="email" label="Email" autoComplete="email" helperText="Used for replies — we'll also send you a private thread link." />
+          <TextField
+            fullWidth
+            required
+            name="email"
+            type="email"
+            label="Email"
+            autoComplete="email"
+            helperText="Used for replies — we'll also send you a private thread link."
+          />
         </Grid>
         <Grid size={{ xs: 12 }}>
-          <TextField fullWidth required name="message" label="Message" multiline minRows={6} placeholder="Tell me about your project, timeline, and budget…" />
+          <TextField
+            fullWidth
+            required
+            name="message"
+            label="Message"
+            multiline
+            minRows={6}
+            placeholder="Tell me about your project, timeline, and budget…"
+          />
         </Grid>
         <Grid size={{ xs: 12 }}>
           <Button
@@ -87,11 +104,6 @@ const ContactForm: FC = () => {
               View your conversation thread
             </Box>
           )}
-        </Alert>
-      )}
-      {status === 'error' && (
-        <Alert severity="error" sx={{ mt: 3 }}>
-          {errorMsg}
         </Alert>
       )}
     </Box>

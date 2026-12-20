@@ -2,6 +2,7 @@
 
 import { FC, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
+import toast from 'react-hot-toast';
 import Alert from '@mui/material/Alert';
 import Box from '@mui/material/Box';
 import Button from '@mui/material/Button';
@@ -26,12 +27,25 @@ import CloudUploadIcon from '@mui/icons-material/CloudUpload';
 import DeleteIcon from '@mui/icons-material/Delete';
 import EditIcon from '@mui/icons-material/Edit';
 import SaveIcon from '@mui/icons-material/Save';
+import VisibilityIcon from '@mui/icons-material/Visibility';
+import VisibilityOffIcon from '@mui/icons-material/VisibilityOff';
 import { IProject } from '@/lib/models';
 
 // Empty form template for creating a project
 const EMPTY: Partial<IProject> = {
-  title: '', year: '', image: '', problem: '', solution: '', stack: '', outcome: '',
-  link: '#', featured: true, downloadable: false, price: 0, order: 0,
+  title: '',
+  year: '',
+  image: '',
+  problem: '',
+  solution: '',
+  stack: '',
+  outcome: '',
+  link: '#',
+  featured: true,
+  downloadable: false,
+  visible: true,
+  price: 0,
+  order: 0,
 };
 
 /**
@@ -44,13 +58,14 @@ const ProjectsManager: FC<{ projects: IProject[] }> = ({ projects }) => {
   const router = useRouter();
   const fileRef = useRef<HTMLInputElement>(null);
   const [uploadingId, setUploadingId] = useState<string | null>(null);
-  const [msg, setMsg] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
 
   // Dialog state: null = closed, 'new' = create, otherwise editing that project
   const [editing, setEditing] = useState<IProject | 'new' | null>(null);
   const [form, setForm] = useState<Partial<IProject>>(EMPTY);
   const [saving, setSaving] = useState(false);
   const [deleting, setDeleting] = useState<string | null>(null);
+  // Project pending delete confirmation in the modal dialog
+  const [confirming, setConfirming] = useState<IProject | null>(null);
 
   const openNew = () => {
     setForm({ ...EMPTY, order: projects.length });
@@ -66,7 +81,6 @@ const ProjectsManager: FC<{ projects: IProject[] }> = ({ projects }) => {
 
   const save = async () => {
     setSaving(true);
-    setMsg(null);
     try {
       const isNew = editing === 'new';
       const id = isNew ? '' : (editing as IProject)._id?.toString();
@@ -77,11 +91,11 @@ const ProjectsManager: FC<{ projects: IProject[] }> = ({ projects }) => {
       });
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || 'Save failed');
-      setMsg({ type: 'success', text: isNew ? 'Project created.' : 'Project updated.' });
+      toast.success(isNew ? 'Project created.' : 'Project updated.');
       setEditing(null);
       router.refresh();
     } catch (e) {
-      setMsg({ type: 'error', text: e instanceof Error ? e.message : 'Save failed' });
+      toast.error(e instanceof Error ? e.message : 'Save failed');
     } finally {
       setSaving(false);
     }
@@ -89,17 +103,35 @@ const ProjectsManager: FC<{ projects: IProject[] }> = ({ projects }) => {
 
   const remove = async (p: IProject) => {
     const id = p._id?.toString();
-    if (!id || !window.confirm(`Delete "${p.title}"? This also removes its code archive.`)) return;
+    if (!id) return;
     setDeleting(id);
     try {
       const res = await fetch(`/api/projects/${id}`, { method: 'DELETE' });
       if (!res.ok) throw new Error('Delete failed');
-      setMsg({ type: 'success', text: 'Project deleted.' });
+      toast.success('Project deleted.');
       router.refresh();
     } catch (e) {
-      setMsg({ type: 'error', text: e instanceof Error ? e.message : 'Delete failed' });
+      toast.error(e instanceof Error ? e.message : 'Delete failed');
     } finally {
       setDeleting(null);
+    }
+  };
+
+  /** Quick show/hide toggle — hidden projects disappear from the public site. */
+  const toggleVisible = async (p: IProject) => {
+    const id = p._id?.toString();
+    if (!id) return;
+    try {
+      const res = await fetch(`/api/projects/${id}`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ visible: p.visible === false }),
+      });
+      if (!res.ok) throw new Error('Update failed');
+      toast.success(p.visible === false ? `"${p.title}" is now visible.` : `"${p.title}" is now hidden.`);
+      router.refresh();
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : 'Update failed');
     }
   };
 
@@ -108,17 +140,16 @@ const ProjectsManager: FC<{ projects: IProject[] }> = ({ projects }) => {
     const id = p._id?.toString();
     if (!id) return;
     setUploadingId(id);
-    setMsg(null);
     try {
       const fd = new FormData();
       fd.append('file', file);
       const res = await fetch(`/api/projects/${id}/code`, { method: 'POST', body: fd });
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || 'Upload failed');
-      setMsg({ type: 'success', text: `Code uploaded for "${p.title}".` });
+      toast.success(`Code uploaded for "${p.title}".`);
       router.refresh();
     } catch (e) {
-      setMsg({ type: 'error', text: e instanceof Error ? e.message : 'Upload failed' });
+      toast.error(e instanceof Error ? e.message : 'Upload failed');
     } finally {
       setUploadingId(null);
       if (fileRef.current) fileRef.current.value = '';
@@ -128,14 +159,16 @@ const ProjectsManager: FC<{ projects: IProject[] }> = ({ projects }) => {
   return (
     <Box>
       <Stack direction="row" sx={{ justifyContent: 'space-between', alignItems: 'center', mb: 0.5 }}>
-        <Typography variant="h5" sx={{ fontWeight: 800 }}>Projects</Typography>
-        <Button variant="contained" startIcon={<AddIcon />} onClick={openNew}>New project</Button>
+        <Typography variant="h5" sx={{ fontWeight: 800 }}>
+          Projects
+        </Typography>
+        <Button variant="contained" startIcon={<AddIcon />} onClick={openNew}>
+          New project
+        </Button>
       </Stack>
       <Typography color="text.secondary" sx={{ mb: 3 }}>
         Manage portfolio items. Toggle &quot;downloadable&quot; and set a price to sell code; upload the zip to RustFS.
       </Typography>
-
-      {msg && <Alert severity={msg.type} sx={{ mb: 3 }}>{msg.text}</Alert>}
 
       {/* Hidden file input shared by all upload buttons — data-project-id tells us which project */}
       <input
@@ -157,14 +190,21 @@ const ProjectsManager: FC<{ projects: IProject[] }> = ({ projects }) => {
           return (
             <Card key={id}>
               <CardContent sx={{ p: 3 }}>
-                <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2} sx={{ alignItems: { sm: 'center' }, justifyContent: 'space-between' }}>
+                <Stack
+                  direction={{ xs: 'column', sm: 'row' }}
+                  spacing={2}
+                  sx={{ alignItems: { sm: 'center' }, justifyContent: 'space-between' }}
+                >
                   <Box sx={{ minWidth: 0 }}>
                     <Stack direction="row" spacing={1} sx={{ alignItems: 'center', flexWrap: 'wrap' }}>
-                      <Typography variant="h6" sx={{ fontWeight: 700 }}>{p.title}</Typography>
+                      <Typography variant="h6" sx={{ fontWeight: 700 }}>
+                        {p.title}
+                      </Typography>
                       {p.featured && <Chip label="Featured" size="small" color="primary" variant="outlined" />}
+                      {p.visible === false && <Chip label="Hidden" size="small" color="warning" variant="outlined" />}
                       {p.downloadable && (
                         <Chip
-                          label={p.price && p.price > 0 ? `Paid · KES ${p.price}` : 'Free code'}
+                          label={p.price && p.price > 0 ? `Paid · $${p.price}` : 'Free code'}
                           size="small"
                           color="secondary"
                           variant="outlined"
@@ -194,8 +234,19 @@ const ProjectsManager: FC<{ projects: IProject[] }> = ({ projects }) => {
                         </IconButton>
                       </span>
                     </Tooltip>
-                    <IconButton size="small" onClick={() => openEdit(p)}><EditIcon fontSize="small" /></IconButton>
-                    <IconButton size="small" color="error" disabled={deleting === id} onClick={() => remove(p)}>
+                    <Tooltip title={p.visible === false ? 'Show on site' : 'Hide from site'}>
+                      <IconButton size="small" onClick={() => toggleVisible(p)}>
+                        {p.visible === false ? (
+                          <VisibilityOffIcon fontSize="small" />
+                        ) : (
+                          <VisibilityIcon fontSize="small" />
+                        )}
+                      </IconButton>
+                    </Tooltip>
+                    <IconButton size="small" onClick={() => openEdit(p)}>
+                      <EditIcon fontSize="small" />
+                    </IconButton>
+                    <IconButton size="small" color="error" disabled={deleting === id} onClick={() => setConfirming(p)}>
                       {deleting === id ? <CircularProgress size={18} /> : <DeleteIcon fontSize="small" />}
                     </IconButton>
                   </Stack>
@@ -205,7 +256,9 @@ const ProjectsManager: FC<{ projects: IProject[] }> = ({ projects }) => {
           );
         })}
         {projects.length === 0 && (
-          <Typography color="text.secondary" sx={{ textAlign: 'center', py: 4 }}>No projects yet — create one.</Typography>
+          <Typography color="text.secondary" sx={{ textAlign: 'center', py: 4 }}>
+            No projects yet — create one.
+          </Typography>
         )}
       </Stack>
 
@@ -214,31 +267,109 @@ const ProjectsManager: FC<{ projects: IProject[] }> = ({ projects }) => {
         <DialogTitle>{editing === 'new' ? 'New project' : 'Edit project'}</DialogTitle>
         <DialogContent dividers>
           <Grid container spacing={2.5}>
-            <Grid size={{ xs: 12, sm: 8 }}><TextField fullWidth label="Title" value={form.title || ''} onChange={set('title')} /></Grid>
-            <Grid size={{ xs: 12, sm: 4 }}><TextField fullWidth label="Year" value={form.year || ''} onChange={set('year')} /></Grid>
-            <Grid size={{ xs: 12 }}><TextField fullWidth label="Image URL" value={form.image || ''} onChange={set('image')} helperText="e.g. /images/sites/mediloop.png" /></Grid>
-            <Grid size={{ xs: 12 }}><TextField fullWidth label="Live link" value={form.link || ''} onChange={set('link')} /></Grid>
-            <Grid size={{ xs: 12 }}><TextField fullWidth multiline minRows={2} label="Problem" value={form.problem || ''} onChange={set('problem')} /></Grid>
-            <Grid size={{ xs: 12 }}><TextField fullWidth multiline minRows={2} label="Solution" value={form.solution || ''} onChange={set('solution')} /></Grid>
-            <Grid size={{ xs: 12 }}><TextField fullWidth multiline minRows={2} label="Outcome" value={form.outcome || ''} onChange={set('outcome')} /></Grid>
-            <Grid size={{ xs: 12 }}><TextField fullWidth label="Stack (comma separated)" value={form.stack || ''} onChange={set('stack')} helperText="e.g. Java, Spring Boot, React, PostgreSQL" /></Grid>
-            <Grid size={{ xs: 6 }}><TextField fullWidth type="number" label="Order" value={form.order ?? 0} onChange={set('order')} /></Grid>
-            <Grid size={{ xs: 6 }}><TextField fullWidth type="number" label="Price (KES, 0 = free)" value={form.price ?? 0} onChange={set('price')} /></Grid>
+            <Grid size={{ xs: 12, sm: 8 }}>
+              <TextField fullWidth label="Title" value={form.title || ''} onChange={set('title')} />
+            </Grid>
+            <Grid size={{ xs: 12, sm: 4 }}>
+              <TextField fullWidth label="Year" value={form.year || ''} onChange={set('year')} />
+            </Grid>
+            <Grid size={{ xs: 12 }}>
+              <TextField
+                fullWidth
+                label="Image URL"
+                value={form.image || ''}
+                onChange={set('image')}
+                helperText="e.g. /images/sites/mediloop.png"
+              />
+            </Grid>
+            <Grid size={{ xs: 12 }}>
+              <TextField fullWidth label="Live link" value={form.link || ''} onChange={set('link')} />
+            </Grid>
+            <Grid size={{ xs: 12 }}>
+              <TextField
+                fullWidth
+                multiline
+                minRows={2}
+                label="Problem"
+                value={form.problem || ''}
+                onChange={set('problem')}
+              />
+            </Grid>
+            <Grid size={{ xs: 12 }}>
+              <TextField
+                fullWidth
+                multiline
+                minRows={2}
+                label="Solution"
+                value={form.solution || ''}
+                onChange={set('solution')}
+              />
+            </Grid>
+            <Grid size={{ xs: 12 }}>
+              <TextField
+                fullWidth
+                multiline
+                minRows={2}
+                label="Outcome"
+                value={form.outcome || ''}
+                onChange={set('outcome')}
+              />
+            </Grid>
+            <Grid size={{ xs: 12 }}>
+              <TextField
+                fullWidth
+                label="Stack (comma separated)"
+                value={form.stack || ''}
+                onChange={set('stack')}
+                helperText="e.g. Java, Spring Boot, React, PostgreSQL"
+              />
+            </Grid>
+            <Grid size={{ xs: 6 }}>
+              <TextField fullWidth type="number" label="Order" value={form.order ?? 0} onChange={set('order')} />
+            </Grid>
+            <Grid size={{ xs: 6 }}>
+              <TextField
+                fullWidth
+                type="number"
+                label="Price (USD, 0 = free)"
+                value={form.price ?? 0}
+                onChange={set('price')}
+              />
+            </Grid>
             <Grid size={{ xs: 12 }}>
               <Stack direction="row" spacing={4}>
                 <FormControlLabel
-                  control={<Checkbox checked={!!form.featured} onChange={(e) => setForm((f) => ({ ...f, featured: e.target.checked }))} />}
+                  control={
+                    <Checkbox
+                      checked={!!form.featured}
+                      onChange={(e) => setForm((f) => ({ ...f, featured: e.target.checked }))}
+                    />
+                  }
                   label="Featured on homepage"
                 />
                 <FormControlLabel
-                  control={<Checkbox checked={!!form.downloadable} onChange={(e) => setForm((f) => ({ ...f, downloadable: e.target.checked }))} />}
+                  control={
+                    <Checkbox
+                      checked={!!form.downloadable}
+                      onChange={(e) => setForm((f) => ({ ...f, downloadable: e.target.checked }))}
+                    />
+                  }
                   label="Code downloadable"
+                />
+                <FormControlLabel
+                  control={
+                    <Checkbox
+                      checked={form.visible !== false}
+                      onChange={(e) => setForm((f) => ({ ...f, visible: e.target.checked }))}
+                    />
+                  }
+                  label="Visible on site"
                 />
               </Stack>
               {form.downloadable && (
                 <Alert severity="info" sx={{ mt: 1 }}>
-                  Price &gt; 0 → sold via Paystack with a one-time emailed link. Price = 0 → free zip download.
-                  Upload the zip using the cloud icon on the project row.
+                  Price &gt; 0 → sold via Paystack with a one-time emailed link. Price = 0 → free zip download. Upload
+                  the zip using the cloud icon on the project row.
                 </Alert>
               )}
             </Grid>
@@ -246,8 +377,39 @@ const ProjectsManager: FC<{ projects: IProject[] }> = ({ projects }) => {
         </DialogContent>
         <DialogActions sx={{ px: 3, py: 2 }}>
           <Button onClick={() => setEditing(null)}>Cancel</Button>
-          <Button variant="contained" onClick={save} disabled={saving || !form.title} startIcon={saving ? <CircularProgress size={16} color="inherit" /> : <SaveIcon />}>
+          <Button
+            variant="contained"
+            onClick={save}
+            disabled={saving || !form.title}
+            startIcon={saving ? <CircularProgress size={16} color="inherit" /> : <SaveIcon />}
+          >
             {saving ? 'Saving…' : 'Save'}
+          </Button>
+        </DialogActions>
+      </Dialog>
+
+      {/* Delete confirmation modal — replaces the native window.confirm */}
+      <Dialog open={confirming !== null} onClose={() => setConfirming(null)} maxWidth="xs" fullWidth>
+        <DialogTitle>Delete project?</DialogTitle>
+        <DialogContent>
+          <Typography variant="body2" color="text.secondary">
+            Delete <strong>{confirming?.title}</strong>? This also removes its code archive from storage and cannot be
+            undone.
+          </Typography>
+        </DialogContent>
+        <DialogActions sx={{ px: 3, py: 2 }}>
+          <Button onClick={() => setConfirming(null)}>Cancel</Button>
+          <Button
+            variant="contained"
+            color="error"
+            disabled={deleting !== null}
+            onClick={async () => {
+              if (confirming) await remove(confirming);
+              setConfirming(null);
+            }}
+            startIcon={deleting ? <CircularProgress size={16} color="inherit" /> : <DeleteIcon />}
+          >
+            {deleting ? 'Deleting…' : 'Delete'}
           </Button>
         </DialogActions>
       </Dialog>

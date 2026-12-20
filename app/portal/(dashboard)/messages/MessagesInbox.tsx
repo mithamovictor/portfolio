@@ -2,7 +2,7 @@
 
 import { FC, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import Alert from '@mui/material/Alert';
+import toast from 'react-hot-toast';
 import Box from '@mui/material/Box';
 import Button from '@mui/material/Button';
 import Card from '@mui/material/Card';
@@ -29,14 +29,12 @@ const MessagesInbox: FC<{ messages: IContactMessage[] }> = ({ messages }) => {
   const [openId, setOpenId] = useState<string | null>(null);
   const [replies, setReplies] = useState<Record<string, string>>({});
   const [sending, setSending] = useState<string | null>(null);
-  const [error, setError] = useState('');
 
   const sendReply = async (m: IContactMessage) => {
     const id = m._id?.toString();
     const body = (replies[id || ''] || '').trim();
     if (!id || !body) return;
     setSending(id);
-    setError('');
     try {
       const res = await fetch(`/api/messages/${id}/reply`, {
         method: 'POST',
@@ -46,9 +44,10 @@ const MessagesInbox: FC<{ messages: IContactMessage[] }> = ({ messages }) => {
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || 'Reply failed');
       setReplies((r) => ({ ...r, [id]: '' }));
+      toast.success('Reply sent — the sender was emailed.');
       router.refresh();
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Reply failed');
+      toast.error(e instanceof Error ? e.message : 'Reply failed');
     } finally {
       setSending(null);
     }
@@ -58,19 +57,19 @@ const MessagesInbox: FC<{ messages: IContactMessage[] }> = ({ messages }) => {
 
   return (
     <Box>
-      <Typography variant="h5" sx={{ fontWeight: 800, mb: 0.5 }}>Messages</Typography>
+      <Typography variant="h5" sx={{ fontWeight: 800, mb: 0.5 }}>
+        Messages
+      </Typography>
       <Typography color="text.secondary" sx={{ mb: 4 }}>
         Contact form submissions — reply here or via email.
       </Typography>
-
-      {error && <Alert severity="error" sx={{ mb: 3 }}>{error}</Alert>}
 
       <Stack spacing={2}>
         {messages.map((m) => {
           const id = m._id?.toString() ?? '';
           const open = openId === id;
           return (
-            <Card key={id} sx={{ border: m.read ? '1px solid #e7e7e7' : '1px solid #f0523d' }}>
+            <Card key={id} sx={{ border: '1px solid', borderColor: m.read ? 'divider' : 'primary.main' }}>
               <CardContent sx={{ p: 0 }}>
                 {/* Header row — click to expand */}
                 <Stack
@@ -86,7 +85,9 @@ const MessagesInbox: FC<{ messages: IContactMessage[] }> = ({ messages }) => {
                       </Typography>
                       {!m.read && <Chip label="new" size="small" color="primary" />}
                     </Stack>
-                    <Typography variant="body2" color="text.secondary">{m.email} · {fmt(m.createdAt)}</Typography>
+                    <Typography variant="body2" color="text.secondary">
+                      {m.email} · {fmt(m.createdAt)}
+                    </Typography>
                   </Box>
                   <IconButton size="small">{open ? <ExpandLessIcon /> : <ExpandMoreIcon />}</IconButton>
                 </Stack>
@@ -95,18 +96,37 @@ const MessagesInbox: FC<{ messages: IContactMessage[] }> = ({ messages }) => {
                 <Collapse in={open}>
                   <Box sx={{ px: 3, pb: 3 }}>
                     {/* Original message */}
-                    <Card sx={{ bgcolor: '#f6f6f6', mb: 2 }}>
+                    <Card sx={{ bgcolor: 'action.hover', mb: 2 }}>
                       <CardContent sx={{ p: 2.5 }}>
-                        <Typography variant="overline" color="text.secondary" sx={{ display: 'block', mb: 0.5 }}>Original message</Typography>
+                        <Typography variant="overline" color="text.secondary" sx={{ display: 'block', mb: 0.5 }}>
+                          Original message
+                        </Typography>
                         <Typography sx={{ whiteSpace: 'pre-wrap' }}>{m.message}</Typography>
                       </CardContent>
                     </Card>
 
                     {/* Existing replies */}
                     {m.replies?.map((r, i) => (
-                      <Card key={i} sx={{ mb: 1.5, bgcolor: r.from === 'admin' ? '#0e0e0e' : '#fff', color: r.from === 'admin' ? '#f6f6f6' : 'text.primary' }}>
+                      <Card
+                        key={i}
+                        sx={{
+                          mb: 1.5,
+                          // Admin bubbles are dark in both themes; client bubbles
+                          // use background.default so they contrast with the card
+                          bgcolor: r.from === 'admin' ? 'grey.800' : 'background.default',
+                          color: r.from === 'admin' ? 'grey.100' : 'text.primary',
+                        }}
+                      >
                         <CardContent sx={{ p: 2 }}>
-                          <Typography variant="overline" sx={{ display: 'block', mb: 0.5, color: r.from === 'admin' ? '#f0523d' : 'text.secondary', fontSize: '0.65rem' }}>
+                          <Typography
+                            variant="overline"
+                            sx={{
+                              display: 'block',
+                              mb: 0.5,
+                              color: r.from === 'admin' ? '#f0523d' : 'text.secondary',
+                              fontSize: '0.65rem',
+                            }}
+                          >
                             {r.from === 'admin' ? 'You (admin)' : `${m.firstName} (client)`} · {fmt(r.createdAt)}
                           </Typography>
                           <Typography sx={{ whiteSpace: 'pre-wrap', fontSize: '0.9rem' }}>{r.body}</Typography>
@@ -142,7 +162,9 @@ const MessagesInbox: FC<{ messages: IContactMessage[] }> = ({ messages }) => {
           );
         })}
         {messages.length === 0 && (
-          <Typography color="text.secondary" sx={{ textAlign: 'center', py: 6 }}>No messages yet.</Typography>
+          <Typography color="text.secondary" sx={{ textAlign: 'center', py: 6 }}>
+            No messages yet.
+          </Typography>
         )}
       </Stack>
     </Box>

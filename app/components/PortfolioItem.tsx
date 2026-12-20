@@ -1,10 +1,12 @@
 'use client';
 
 import { FC, useState, useMemo, ElementType } from 'react';
+import toast from 'react-hot-toast';
 import Image from 'next/image';
 import OpenInNewIcon from '@mui/icons-material/OpenInNew';
 import CloseIcon from '@mui/icons-material/Close';
 import DownloadIcon from '@mui/icons-material/Download';
+import AddShoppingCartIcon from '@mui/icons-material/AddShoppingCart';
 import CodeIcon from '@mui/icons-material/Code';
 import Box from '@mui/material/Box';
 import Button from '@mui/material/Button';
@@ -19,9 +21,23 @@ import Typography from '@mui/material/Typography';
 
 // Tech icons for the stack chips in the project dialog
 import { FaJava, FaReact, FaNodeJs, FaPhp, FaLaravel, FaWordpress, FaJs, FaHtml5, FaCss3Alt } from 'react-icons/fa';
-import { SiSpringboot, SiPostgresql, SiMysql, SiSocketdotio, SiJquery, SiJavascript, SiNextdotjs, SiTypescript, SiDocker, SiKubernetes, SiMongodb, SiRedis } from 'react-icons/si';
+import {
+  SiSpringboot,
+  SiPostgresql,
+  SiMysql,
+  SiSocketdotio,
+  SiJquery,
+  SiJavascript,
+  SiNextdotjs,
+  SiTypescript,
+  SiDocker,
+  SiKubernetes,
+  SiMongodb,
+  SiRedis,
+} from 'react-icons/si';
 import { MdCode, MdVideoLibrary } from 'react-icons/md';
 import { IconType } from 'react-icons';
+import { useCart } from '@/lib/cart';
 
 // Maps stack keywords (lowercased) to icon components for the tech row
 const techIconMap: Record<string, IconType | ElementType<{ size?: number | string }>> = {
@@ -80,6 +96,7 @@ interface PortfolioItemProps {
  * get a "Get the code" button pointing at the /download page.
  */
 const PortfolioItem: FC<PortfolioItemProps> = ({
+  _id,
   title,
   year,
   image,
@@ -92,6 +109,10 @@ const PortfolioItem: FC<PortfolioItemProps> = ({
   price,
 }) => {
   const [open, setOpen] = useState(false);
+  const cart = useCart();
+  const projectId = _id?.toString() ?? '';
+  const inCart = projectId ? cart.has(projectId) : false;
+  const isPaid = !!(price && price > 0);
 
   // Parse the comma-separated stack string into icon + label pairs once
   const stackIcons = useMemo(
@@ -165,7 +186,7 @@ const PortfolioItem: FC<PortfolioItemProps> = ({
         {downloadable && (
           <Chip
             icon={<CodeIcon sx={{ fontSize: 16 }} />}
-            label={price && price > 0 ? `Code · KES ${price}` : 'Free Code'}
+            label={isPaid ? `Code · $${price}` : 'Free Code'}
             size="small"
             sx={{
               position: 'absolute',
@@ -184,7 +205,14 @@ const PortfolioItem: FC<PortfolioItemProps> = ({
         <IconButton
           onClick={() => setOpen(false)}
           aria-label="close"
-          sx={{ position: 'absolute', right: 8, top: 8, zIndex: 1, color: 'text.secondary', bgcolor: 'rgba(0,0,0,0.06)' }}
+          sx={{
+            position: 'absolute',
+            right: 8,
+            top: 8,
+            zIndex: 1,
+            color: 'text.secondary',
+            bgcolor: 'rgba(0,0,0,0.06)',
+          }}
         >
           <CloseIcon />
         </IconButton>
@@ -204,7 +232,12 @@ const PortfolioItem: FC<PortfolioItemProps> = ({
                 }}
               >
                 <Box sx={{ position: 'relative', width: '100%', height: { xs: 180, md: 280 } }}>
-                  <Image src={image || '/images/logo/vic_logo_4.png'} alt={title} fill style={{ objectFit: 'contain' }} />
+                  <Image
+                    src={image || '/images/logo/vic_logo_4.png'}
+                    alt={title}
+                    fill
+                    style={{ objectFit: 'contain' }}
+                  />
                 </Box>
               </Box>
             </Grid>
@@ -213,7 +246,10 @@ const PortfolioItem: FC<PortfolioItemProps> = ({
             <Grid size={{ xs: 12, md: 6 }}>
               <Box sx={{ p: { xs: 3, md: 4 }, height: '100%', display: 'flex', flexDirection: 'column' }}>
                 <Box sx={{ flexGrow: 1 }}>
-                  <Typography variant="h5" sx={{ fontWeight: 800, letterSpacing: '-0.5px', mb: 1, color: 'primary.main' }}>
+                  <Typography
+                    variant="h5"
+                    sx={{ fontWeight: 800, letterSpacing: '-0.5px', mb: 1, color: 'primary.main' }}
+                  >
                     {title}
                   </Typography>
                   <Stack direction="row" spacing={1.5} sx={{ alignItems: 'center', mb: 3 }}>
@@ -269,16 +305,38 @@ const PortfolioItem: FC<PortfolioItemProps> = ({
                       Launch Project
                     </Button>
                   )}
-                  {downloadable && (
+                  {downloadable && isPaid && projectId && (
+                    <Button
+                      variant="outlined"
+                      onClick={() => {
+                        cart.add({ id: projectId, title, price: price ?? 0, year });
+                        toast.success(`"${title}" added to cart — checkout from the cart button.`);
+                      }}
+                      startIcon={inCart ? <DownloadIcon /> : <AddShoppingCartIcon />}
+                      fullWidth
+                      sx={{
+                        borderColor: 'grey.300',
+                        color: 'text.primary',
+                        '&:hover': { borderColor: 'primary.main', color: 'primary.main' },
+                      }}
+                    >
+                      {inCart ? 'In cart — view cart' : `Buy code · $${price}`}
+                    </Button>
+                  )}
+                  {downloadable && !isPaid && projectId && (
                     <Button
                       variant="outlined"
                       component="a"
-                      href="/download"
+                      href={`/api/download/free/${projectId}`}
                       startIcon={<DownloadIcon />}
                       fullWidth
-                      sx={{ borderColor: 'grey.300', color: 'text.primary', '&:hover': { borderColor: 'primary.main', color: 'primary.main' } }}
+                      sx={{
+                        borderColor: 'grey.300',
+                        color: 'text.primary',
+                        '&:hover': { borderColor: 'primary.main', color: 'primary.main' },
+                      }}
                     >
-                      Get the Code
+                      Download free code
                     </Button>
                   )}
                 </Stack>

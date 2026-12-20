@@ -7,7 +7,7 @@ import Container from '@mui/material/Container';
 import Stack from '@mui/material/Stack';
 import Typography from '@mui/material/Typography';
 import SectionHeading from '@/app/components/SectionHeading';
-import { EXPERIENCE, IExperience } from '@/lib/experience';
+import { EXPERIENCE, getDuration, getTotalYears, IExperience } from '@/lib/experience';
 
 /**
  * Experience timeline — layout adapted from the classic CodePen "CSS
@@ -22,6 +22,7 @@ import { EXPERIENCE, IExperience } from '@/lib/experience';
  */
 
 const ROW_COUNT = EXPERIENCE.length;
+const TOTAL_YEARS = getTotalYears();
 
 /** Clamp helper for scroll-progress math. */
 const clamp01 = (v: number) => Math.min(1, Math.max(0, v));
@@ -63,7 +64,10 @@ const EntryCard: FC<EntryCardProps> = ({ entry, reveal }) => (
         variant="overline"
         sx={{ color: 'primary.main', fontFamily: '"Roboto Mono", monospace', letterSpacing: 1 }}
       >
-        {entry.dates} <Box component="span" sx={{ color: 'text.secondary' }}>· {entry.duration}</Box>
+        {entry.dates}{' '}
+        <Box component="span" sx={{ color: 'text.secondary' }}>
+          · {getDuration(entry.dates)}
+        </Box>
       </Typography>
       <Typography variant="body2" color="text.secondary" sx={{ lineHeight: 1.7 }}>
         {entry.summary}
@@ -141,9 +145,7 @@ const TimelineRow: FC<TimelineRowProps> = ({ entry, index, alignLeft, progress }
           pr: { md: 4 },
         }}
       >
-        {alignLeft && (
-          <Box sx={{ gridColumn: { xs: 2, md: 'auto' }, gridRow: 1 }}>{card}</Box>
-        )}
+        {alignLeft && <Box sx={{ gridColumn: { xs: 2, md: 'auto' }, gridRow: 1 }}>{card}</Box>}
       </Box>
 
       {/* Spine marker — year badge sitting on the central line.
@@ -208,9 +210,7 @@ const TimelineRow: FC<TimelineRowProps> = ({ entry, index, alignLeft, progress }
           pl: { md: 4 },
         }}
       >
-        {!alignLeft && (
-          <Box sx={{ gridColumn: { xs: 2, md: 'auto' }, gridRow: 1 }}>{card}</Box>
-        )}
+        {!alignLeft && <Box sx={{ gridColumn: { xs: 2, md: 'auto' }, gridRow: 1 }}>{card}</Box>}
       </Box>
 
       {/* Horizontal connector tick — spine → card.
@@ -290,7 +290,12 @@ const Experience: FC = () => {
   }, []);
 
   return (
-    <Box component="section" id="experience" ref={sectionRef} sx={{ py: { xs: 8, md: 12 }, borderTop: '1px solid', borderColor: 'divider' }}>
+    <Box
+      component="section"
+      id="experience"
+      ref={sectionRef}
+      sx={{ py: { xs: 8, md: 12 }, borderTop: '1px solid', borderColor: 'divider' }}
+    >
       <Container maxWidth="lg">
         <SectionHeading
           label="experience"
@@ -314,7 +319,7 @@ const Experience: FC = () => {
                 fontFamily: '"Roboto Mono", monospace',
               }}
             >
-              9+
+              {TOTAL_YEARS}
             </Typography>
             <Typography variant="overline" color="text.secondary">
               years of experience
@@ -360,7 +365,13 @@ const Experience: FC = () => {
           />
 
           {EXPERIENCE.map((entry, i) => (
-            <TimelineRow key={entry.org + entry.dates} entry={entry} index={i} alignLeft={i % 2 === 0} progress={progress} />
+            <TimelineRow
+              key={entry.org + entry.dates}
+              entry={entry}
+              index={i}
+              alignLeft={i % 2 === 0}
+              progress={progress}
+            />
           ))}
         </Box>
       </Container>

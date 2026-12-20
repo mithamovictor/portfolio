@@ -4,6 +4,7 @@ import Container from '@mui/material/Container';
 import Grid from '@mui/material/Grid';
 import Link from '@mui/material/Link';
 import Typography from '@mui/material/Typography';
+import Image from 'next/image';
 import GitHubIcon from '@mui/icons-material/GitHub';
 import LinkedInIcon from '@mui/icons-material/LinkedIn';
 
@@ -17,12 +18,14 @@ const Footer: FC = () => {
       <Container maxWidth="lg">
         <Grid container spacing={4} sx={{ alignItems: 'flex-start' }}>
           <Grid size={{ xs: 12, md: 5 }}>
-            <Typography variant="h6" sx={{ fontWeight: 700, mb: 1 }}>
-              <Box component="span" sx={{ fontFamily: '"Roboto Mono", monospace', color: 'primary.main' }}>
-                {'//'}{' '}
-              </Box>
-              victor.mithamo
-            </Typography>
+            {/* Site logo — same asset as the header brand */}
+            <Image
+              src="/images/logo/logo_flush.png"
+              alt="Victor Mithamo"
+              width={1344}
+              height={756}
+              style={{ height: 34, width: 'auto', display: 'block', marginBottom: 12 }}
+            />
             <Typography variant="body2" color="text.secondary" sx={{ maxWidth: 340, lineHeight: 1.7 }}>
               Java backend engineer and full-stack developer. Building reliable, scalable business applications —
               payments, microservices and modern web.
@@ -33,10 +36,21 @@ const Footer: FC = () => {
               Explore
             </Typography>
             <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
-              <Link href="/portfolio" underline="hover" color="text.primary">Portfolio</Link>
-              <Link href="/posts" underline="hover" color="text.primary">Blog</Link>
-              <Link href="/download" underline="hover" color="text.primary">Code Downloads</Link>
-              <Link href="/contact" underline="hover" color="text.primary">Contact</Link>
+              <Link href="/projects" underline="hover" color="text.primary">
+                Projects
+              </Link>
+              <Link href="/posts" underline="hover" color="text.primary">
+                Blog
+              </Link>
+              <Link href="/download" underline="hover" color="text.primary">
+                Code Downloads
+              </Link>
+              <Link href="/contact" underline="hover" color="text.primary">
+                Contact
+              </Link>
+              <Link href="/portal/login" underline="hover" color="text.primary">
+                Login
+              </Link>
             </Box>
           </Grid>
           <Grid size={{ xs: 6, md: 4 }}>

@@ -20,8 +20,20 @@ export async function PUT(req: NextRequest, { params }: Params) {
 
     const allowed: Record<string, unknown> = {};
     for (const key of [
-      'title', 'year', 'image', 'problem', 'solution', 'stack',
-      'outcome', 'link', 'featured', 'downloadable', 'price', 'order', 'codeKey',
+      'title',
+      'year',
+      'image',
+      'problem',
+      'solution',
+      'stack',
+      'outcome',
+      'link',
+      'featured',
+      'downloadable',
+      'visible',
+      'price',
+      'order',
+      'codeKey',
     ]) {
       if (body[key] !== undefined) allowed[key] = body[key];
     }

@@ -30,7 +30,9 @@ const DownloadsPage: FC = async () => {
 
   return (
     <Box>
-      <Typography variant="h5" sx={{ fontWeight: 800, mb: 0.5 }}>Sales & downloads</Typography>
+      <Typography variant="h5" sx={{ fontWeight: 800, mb: 0.5 }}>
+        Sales & downloads
+      </Typography>
       <Typography color="text.secondary" sx={{ mb: 4 }}>
         Paystack purchases — the code column is the buyer&apos;s proof of purchase.
       </Typography>
@@ -55,7 +57,7 @@ const DownloadsPage: FC = async () => {
                   <TableCell>{fmt(p.createdAt)}</TableCell>
                   <TableCell>{p.projectTitle}</TableCell>
                   <TableCell>{p.email}</TableCell>
-                  <TableCell align="right">KES {p.amount.toLocaleString()}</TableCell>
+                  <TableCell align="right">${p.amount.toLocaleString()}</TableCell>
                   <TableCell>
                     <Chip
                       label={p.status}

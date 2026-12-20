@@ -7,20 +7,23 @@ import { PaletteMode } from '@mui/material/styles';
 import { AppRouterCacheProvider } from '@mui/material-nextjs/v16-appRouter';
 import { ThemeProvider } from '@mui/material/styles';
 import CssBaseline from '@mui/material/CssBaseline';
+import { Toaster } from 'react-hot-toast';
 import { createAppTheme } from '@/app/theme';
+import { CartProvider } from '@/lib/cart';
+import CartButton from '@/app/components/CartButton';
 
 /**
  * Theme mode state + MUI theme provider.
  * - Preference persists in localStorage ('pf-theme') and defaults to the OS
  *   colour scheme on first visit.
  * - `data-theme` on <html> lets globals.css swap textures/dividers.
- * - /portal/* is always forced to light mode (admin UI stays light).
+ * - Dark mode works site-wide including /portal.
  */
 interface ThemeModeContextValue {
   mode: PaletteMode;
   toggleMode: () => void;
   isDark: boolean;
-  /** True on /portal/* — theme is forced to light and the toggle is hidden. */
+  /** True on /portal/* routes (informational — theme is no longer forced). */
   isPortal: boolean;
 }
 
@@ -59,8 +62,9 @@ export default function ThemeRegistry({ children }: { children: ReactNode }) {
     return () => window.cancelAnimationFrame(id);
   }, []);
 
-  // Reflect the effective mode on <html> for globals.css overrides
-  const effectiveMode: PaletteMode = isPortal ? 'light' : mode;
+  // Reflect the effective mode on <html> for globals.css overrides.
+  // Dark mode is now supported everywhere, including /portal.
+  const effectiveMode: PaletteMode = mode;
   useEffect(() => {
     document.documentElement.dataset.theme = effectiveMode;
   }, [effectiveMode]);
@@ -91,7 +95,24 @@ export default function ThemeRegistry({ children }: { children: ReactNode }) {
       <ThemeModeContext.Provider value={value}>
         <ThemeProvider theme={theme}>
           <CssBaseline />
-          {children}
+          {/* Cart state wraps the whole app; the floating button is hidden on /portal */}
+          <CartProvider>
+            {children}
+            <CartButton />
+          </CartProvider>
+          {/* Toast notifications — pinned top-right, coral accent to match theme */}
+          <Toaster
+            position="top-right"
+            toastOptions={{
+              style: {
+                borderRadius: 10,
+                fontFamily: '"Poppins", system-ui, sans-serif',
+                fontSize: '0.9rem',
+              },
+              success: { iconTheme: { primary: '#f0523d', secondary: '#fff' } },
+              error: { iconTheme: { primary: '#cf2e2e', secondary: '#fff' } },
+            }}
+          />
         </ThemeProvider>
       </ThemeModeContext.Provider>
     </AppRouterCacheProvider>

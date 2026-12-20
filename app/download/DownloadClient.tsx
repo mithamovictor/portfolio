@@ -1,6 +1,7 @@
 'use client';
 
 import { FC, useState, useEffect } from 'react';
+import toast from 'react-hot-toast';
 import Alert from '@mui/material/Alert';
 import Box from '@mui/material/Box';
 import Button from '@mui/material/Button';
@@ -29,8 +30,6 @@ import { IProject } from '@/lib/models';
  */
 const DownloadClient: FC<{ projects: IProject[] }> = ({ projects }) => {
   const [busyId, setBusyId] = useState<string | null>(null);
-  const [error, setError] = useState('');
-  const [notice, setNotice] = useState('');
 
   // Per-project email inputs for the purchase flow
   const [emails, setEmails] = useState<Record<string, string>>({});
@@ -70,11 +69,10 @@ const DownloadClient: FC<{ projects: IProject[] }> = ({ projects }) => {
   const buy = async (project: IProject) => {
     const email = (emails[project._id?.toString() ?? ''] || '').trim();
     if (!email || !/^\S+@\S+\.\S+$/.test(email)) {
-      setError('Enter a valid email — your download link will be sent there.');
+      toast.error('Enter a valid email — your download link will be sent there.');
       return;
     }
     setBusyId(project._id?.toString() ?? null);
-    setError('');
     try {
       const res = await fetch('/api/purchases/init', {
         method: 'POST',
@@ -86,7 +84,7 @@ const DownloadClient: FC<{ projects: IProject[] }> = ({ projects }) => {
       // Redirect to Paystack hosted checkout
       window.location.assign(data.authorizationUrl);
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Payment init failed');
+      toast.error(e instanceof Error ? e.message : 'Payment init failed');
       setBusyId(null);
     }
   };
@@ -94,8 +92,6 @@ const DownloadClient: FC<{ projects: IProject[] }> = ({ projects }) => {
   /** Reissue a one-time download link using purchase code + email. */
   const reissue = async () => {
     setReissueStatus('sending');
-    setError('');
-    setNotice('');
     try {
       const res = await fetch('/api/purchases/reissue', {
         method: 'POST',
@@ -104,10 +100,10 @@ const DownloadClient: FC<{ projects: IProject[] }> = ({ projects }) => {
       });
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || 'Reissue failed');
-      setNotice('A new download link has been emailed to you. It works once only.');
+      toast.success('A new download link has been emailed to you. It works once only.');
       setReissueStatus('done');
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Reissue failed');
+      toast.error(e instanceof Error ? e.message : 'Reissue failed');
       setReissueStatus('error');
     }
   };
@@ -133,9 +129,6 @@ const DownloadClient: FC<{ projects: IProject[] }> = ({ projects }) => {
           Payment is still being confirmed. If you completed checkout, the download link will arrive by email shortly.
         </Alert>
       )}
-      {error && <Alert severity="error" sx={{ mb: 3 }}>{error}</Alert>}
-      {notice && <Alert severity="success" sx={{ mb: 3 }}>{notice}</Alert>}
-
       {/* Free downloads */}
       {free.length > 0 && (
         <>
@@ -146,10 +139,16 @@ const DownloadClient: FC<{ projects: IProject[] }> = ({ projects }) => {
             {free.map((p) => (
               <Grid key={p._id?.toString()} size={{ xs: 12, md: 6 }}>
                 <Card sx={{ height: '100%' }}>
-                  <CardContent sx={{ p: 3, display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 2 }}>
+                  <CardContent
+                    sx={{ p: 3, display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 2 }}
+                  >
                     <Box>
-                      <Typography variant="h6" sx={{ fontWeight: 700 }}>{p.title}</Typography>
-                      <Typography variant="body2" color="text.secondary">Complete source code (zip)</Typography>
+                      <Typography variant="h6" sx={{ fontWeight: 700 }}>
+                        {p.title}
+                      </Typography>
+                      <Typography variant="body2" color="text.secondary">
+                        Complete source code (zip)
+                      </Typography>
                     </Box>
                     <Button
                       variant="contained"
@@ -182,7 +181,9 @@ const DownloadClient: FC<{ projects: IProject[] }> = ({ projects }) => {
                     <CardContent sx={{ p: 3 }}>
                       <Stack direction="row" spacing={1} sx={{ alignItems: 'center', mb: 1 }}>
                         <LockIcon color="primary" fontSize="small" />
-                        <Typography variant="h6" sx={{ fontWeight: 700 }}>{p.title}</Typography>
+                        <Typography variant="h6" sx={{ fontWeight: 700 }}>
+                          {p.title}
+                        </Typography>
                       </Stack>
                       <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>
                         Full source code (zip) — pay once via Paystack, get a one-time download link by email.
@@ -202,7 +203,7 @@ const DownloadClient: FC<{ projects: IProject[] }> = ({ projects }) => {
                           disabled={busyId === id}
                           startIcon={busyId === id ? <CircularProgress size={16} color="inherit" /> : <PaidIcon />}
                         >
-                          {busyId === id ? 'Redirecting…' : `Buy · KES ${p.price}`}
+                          {busyId === id ? 'Redirecting…' : `Buy · $${p.price}`}
                         </Button>
                       </Stack>
                     </CardContent>
@@ -224,7 +225,9 @@ const DownloadClient: FC<{ projects: IProject[] }> = ({ projects }) => {
       <Divider sx={{ my: 4 }} />
       <Card>
         <CardContent sx={{ p: 4 }}>
-          <Typography variant="h6" sx={{ fontWeight: 700, mb: 1 }}>Already bought? Get a new link</Typography>
+          <Typography variant="h6" sx={{ fontWeight: 700, mb: 1 }}>
+            Already bought? Get a new link
+          </Typography>
           <Typography variant="body2" color="text.secondary" sx={{ mb: 3 }}>
             Enter the purchase code from your receipt email and the email you used at checkout.
           </Typography>

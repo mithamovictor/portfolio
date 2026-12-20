@@ -11,6 +11,10 @@ import ContactForm from '@/app/components/ContactForm';
 import SectionHeading from '@/app/components/SectionHeading';
 import { getSiteContent } from '@/lib/content';
 
+// DB-driven (Calendly URL comes from SiteContent) — render per request
+// so portal edits show up; build-time prerender has no database.
+export const dynamic = 'force-dynamic';
+
 /**
  * Contact page — Calendly booking card + message form. Submissions are
  * stored in MongoDB and trigger notification + auto-reply emails with a
@@ -36,8 +40,8 @@ const ContactPage: FC = async () => {
                   Book a free consultation
                 </Typography>
                 <Typography variant="body2" color="text.secondary" sx={{ mb: 3.5, lineHeight: 1.7 }}>
-                  30 minutes on Calendly — discuss your project, get honest technical advice, and a clear path
-                  forward. No obligation.
+                  30 minutes on Calendly — discuss your project, get honest technical advice, and a clear path forward.
+                  No obligation.
                 </Typography>
                 <Button
                   variant="contained"
@@ -51,7 +55,11 @@ const ContactPage: FC = async () => {
                 >
                   Schedule on Calendly
                 </Button>
-                <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mt: 2, textAlign: 'center' }}>
+                <Typography
+                  variant="caption"
+                  color="text.secondary"
+                  sx={{ display: 'block', mt: 2, textAlign: 'center' }}
+                >
                   Prefer email? Use the form — I reply within 24 hours.
                 </Typography>
               </CardContent>

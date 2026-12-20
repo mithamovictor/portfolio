@@ -16,7 +16,7 @@ interface NavigationProps {
 
 const links = [
   { label: 'Home', href: '/' },
-  { label: 'Portfolio', href: '/portfolio' },
+  { label: 'Projects', href: '/projects' },
   { label: 'Blog', href: '/posts' },
   { label: 'Code', href: '/download' },
   { label: 'Experience', href: '/#experience' },

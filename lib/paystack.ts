@@ -13,7 +13,7 @@ interface PaystackInitResponse {
 
 export async function initializeTransaction(params: {
   email: string;
-  amountKes: number; // whole KES
+  amountUsd: number; // whole US dollars
   reference: string;
   callbackUrl: string;
   metadata?: Record<string, unknown>;
@@ -27,8 +27,8 @@ export async function initializeTransaction(params: {
     },
     body: JSON.stringify({
       email: params.email,
-      amount: Math.round(params.amountKes * 100), // Paystack uses kobo/cents
-      currency: 'KES',
+      amount: Math.round(params.amountUsd * 100), // Paystack uses cents
+      currency: 'USD',
       reference: params.reference,
       callback_url: params.callbackUrl,
       metadata: params.metadata,

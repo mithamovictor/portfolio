@@ -55,7 +55,10 @@ const siteContentSchema = new Schema<ISiteContent>(
     github: { type: String, default: 'https://github.com/mithamovictor' },
     linkedin: { type: String, default: 'https://www.linkedin.com/in/mithamovictor/' },
     twitter: { type: String, default: '' },
-    calendlyUrl: { type: String, default: process.env.NEXT_PUBLIC_CALENDLY_URL || 'https://calendly.com/hello-mithamo/30min' },
+    calendlyUrl: {
+      type: String,
+      default: process.env.NEXT_PUBLIC_CALENDLY_URL || 'https://calendly.com/hello-mithamo/30min',
+    },
     stats: {
       type: [{ value: String, label: String }],
       default: [
@@ -89,7 +92,8 @@ export interface IProject {
   link: string;
   featured: boolean;
   downloadable: boolean;
-  price: number; // 0 = free, >0 = monetized (KES)
+  visible: boolean; // false = hidden from the public site (portal only)
+  price: number; // 0 = free, >0 = monetized (USD)
   codeKey: string | null; // RustFS object key for zip
   order: number;
 }
@@ -106,6 +110,7 @@ const projectSchema = new Schema<IProject>(
     link: { type: String, default: '#' },
     featured: { type: Boolean, default: true },
     downloadable: { type: Boolean, default: false },
+    visible: { type: Boolean, default: true },
     price: { type: Number, default: 0 },
     codeKey: { type: String, default: null },
     order: { type: Number, default: 0 },
@@ -184,7 +189,7 @@ const purchaseSchema = new Schema<IPurchase>(
     projectTitle: { type: String, required: true },
     email: { type: String, required: true, lowercase: true, trim: true },
     amount: { type: Number, required: true },
-    currency: { type: String, default: 'KES' },
+    currency: { type: String, default: 'USD' },
     paystackReference: { type: String, required: true, unique: true },
     status: { type: String, enum: ['pending', 'paid', 'failed'], default: 'pending' },
     downloadCode: { type: String, default: null },
@@ -196,6 +201,85 @@ const purchaseSchema = new Schema<IPurchase>(
 );
 
 export const Purchase: Model<IPurchase> = models.Purchase || model<IPurchase>('Purchase', purchaseSchema);
+
+/* --------------------------------- Cart orders ------------------------------ */
+
+/**
+ * A single Paystack checkout covering multiple projects. On successful
+ * payment, fulfillment creates one Purchase doc per item (each with its
+ * own proof-of-purchase code and one-time download token) so the
+ * existing /api/download/[token] and reissue flows work unchanged.
+ */
+export interface ICartOrderItem {
+  projectId: mongoose.Types.ObjectId;
+  projectTitle: string;
+  amount: number; // USD
+}
+
+export interface ICartOrder {
+  _id?: mongoose.Types.ObjectId;
+  email: string;
+  items: ICartOrderItem[];
+  total: number; // USD
+  currency: string;
+  paystackReference: string;
+  status: 'pending' | 'paid' | 'failed';
+  createdAt: Date;
+}
+
+const cartOrderSchema = new Schema<ICartOrder>(
+  {
+    email: { type: String, required: true, lowercase: true, trim: true },
+    items: {
+      type: [
+        {
+          projectId: { type: Schema.Types.ObjectId, ref: 'Project', required: true },
+          projectTitle: { type: String, required: true },
+          amount: { type: Number, required: true },
+        },
+      ],
+      default: [],
+    },
+    total: { type: Number, required: true },
+    currency: { type: String, default: 'USD' },
+    paystackReference: { type: String, required: true, unique: true },
+    status: { type: String, enum: ['pending', 'paid', 'failed'], default: 'pending' },
+  },
+  { timestamps: true },
+);
+
+export const CartOrder: Model<ICartOrder> = models.CartOrder || model<ICartOrder>('CartOrder', cartOrderSchema);
+
+/* ------------------------------ Blog post cache ---------------------------- */
+
+/**
+ * Cached copy of a dev.to article. The full API payload is stored in
+ * `article` (Mixed) so the UI can keep using the DevToArticle shape;
+ * `publishedAt` is denormalized for sorting/indexing.
+ * Refreshed daily at 02:00 GMT by the scheduler in lib/blogScheduler.ts —
+ * the collection is wiped and repopulated on each sync.
+ */
+export interface IBlogPost {
+  _id?: mongoose.Types.ObjectId;
+  devToId: number;
+  article: unknown;
+  publishedAt: Date;
+  syncedAt: Date;
+}
+
+const blogPostSchema = new Schema<IBlogPost>(
+  {
+    devToId: { type: Number, required: true, unique: true },
+    article: { type: Schema.Types.Mixed, required: true },
+    publishedAt: { type: Date, required: true },
+    syncedAt: { type: Date, default: Date.now },
+  },
+  { timestamps: true },
+);
+
+blogPostSchema.index({ publishedAt: -1 });
+
+export const BlogPost: Model<IBlogPost> = models.BlogPost || model<IBlogPost>('BlogPost', blogPostSchema);
 
 /* ---------------------------------- Helpers --------------------------------- */
 
@@ -230,14 +314,12 @@ export const DEFAULT_SITE_CONTENT: Omit<ISiteContent, '_id' | 'updatedAt'> = {
     },
     {
       title: 'API & Backend Engineering',
-      description:
-        'Scalable, secure RESTful APIs built with Java and Spring Boot, designed for reliability and speed.',
+      description: 'Scalable, secure RESTful APIs built with Java and Spring Boot, designed for reliability and speed.',
       icon: 'storage',
     },
     {
       title: 'Payments & Fintech Integration',
-      description:
-        'Card, mobile money and M-Pesa integrations, payment gateways and core-banking connectivity.',
+      description: 'Card, mobile money and M-Pesa integrations, payment gateways and core-banking connectivity.',
       icon: 'payments',
     },
     {
@@ -248,8 +330,7 @@ export const DEFAULT_SITE_CONTENT: Omit<ISiteContent, '_id' | 'updatedAt'> = {
     },
     {
       title: 'Cloud Migration & Strategy',
-      description:
-        'Moving your infrastructure to the cloud for better scalability, availability, and cost-efficiency.',
+      description: 'Moving your infrastructure to the cloud for better scalability, availability, and cost-efficiency.',
       icon: 'cloud',
     },
     {
@@ -262,8 +343,24 @@ export const DEFAULT_SITE_CONTENT: Omit<ISiteContent, '_id' | 'updatedAt'> = {
 };
 
 export async function seedIfEmpty() {
-  const projectCount = await Project.countDocuments();
-  if (projectCount === 0) {
+  // Seed the default admin user exactly once — credentials come from
+  // ADMIN_EMAIL / ADMIN_PASSWORD in .env. No-op when any user exists.
+  if ((await User.countDocuments()) === 0) {
+    const email = process.env.ADMIN_EMAIL;
+    const password = process.env.ADMIN_PASSWORD;
+    if (email && password) {
+      const bcrypt = (await import('bcryptjs')).default;
+      await User.create({
+        email: email.toLowerCase(),
+        name: 'Admin',
+        passwordHash: await bcrypt.hash(password, 10),
+      });
+    }
+  }
+
+  // Projects are upserted by title below — this runs on every call so new
+  // entries in `defaults` are added to existing databases automatically.
+  {
     const defaults: Partial<IProject>[] = [
       {
         title: 'Mediloop',
@@ -385,8 +482,89 @@ export async function seedIfEmpty() {
         featured: false,
         order: 10,
       },
+      // ── Projects recovered from the pre-rewrite site (PortfolioItems.js,
+      //    ~2021–2022) — images already live in /public/images/sites ──
+      {
+        title: 'Spot The Ball - Premium',
+        year: '2019',
+        image: '/images/sites/stb_premium.png',
+        problem: 'The free games platform needed a premium tier to monetise engaged players.',
+        solution: 'Built a premium gaming portal with enhanced features and a separate branded experience.',
+        stack: 'PHP, MySQL, JavaScript',
+        outcome: 'Created a second revenue stream for Spot The Ball Limited.',
+        link: 'https://premium.spottheball.co.ke',
+        featured: false,
+        order: 11,
+      },
+      {
+        title: 'Academic Prowess',
+        year: '2020',
+        image: '/images/sites/ap.png',
+        problem: 'An education brand needed a credible public website to attract students and parents.',
+        solution: 'Designed and built a responsive marketing site with course information and enrollment CTAs.',
+        stack: 'WordPress, PHP, JavaScript, CSS',
+        outcome: 'Gave Academic Prowess a professional online presence that generates enquiries.',
+        link: 'https://academicprowess.com',
+        featured: false,
+        order: 12,
+      },
+      {
+        title: 'Academic Prowess - Client Dashboard',
+        year: '2020',
+        image: '/images/sites/writers_dashboard.png',
+        problem: 'Clients needed a self-service portal to place and track orders with the admin team.',
+        solution: 'Developed a client dashboard with order placement, status tracking and admin processing views.',
+        stack: 'PHP, MySQL, JavaScript',
+        outcome: 'Streamlined the order workflow and reduced manual back-and-forth with clients.',
+        link: 'https://academicprowess.com',
+        featured: false,
+        order: 13,
+      },
+      {
+        title: 'Best Academic Tutors',
+        year: '2020',
+        image: '/images/sites/bat.png',
+        problem: 'A tutoring company needed a website to showcase tutors and attract new students.',
+        solution: 'Built a clean, responsive site with tutor profiles, subjects and contact pathways.',
+        stack: 'WordPress, PHP, JavaScript, CSS',
+        outcome: 'Established an online presence that supports the company\u2019s recruitment of students.',
+        link: 'https://bestacademictutors.com',
+        featured: false,
+        order: 14,
+      },
+      {
+        title: 'Todo List - React App',
+        year: '2022',
+        image: '/images/sites/todo_list_react.png',
+        problem: 'A frontend exercise to build a feature-rich task manager entirely in React.',
+        solution: 'Implemented a todo app with add, complete, filter and delete flows, deployed on Vercel.',
+        stack: 'React, JavaScript, CSS',
+        outcome: 'A polished, deployed React app demonstrating component state and hooks.',
+        link: 'https://csb-swntkb.vercel.app',
+        featured: false,
+        order: 15,
+      },
+      {
+        title: 'My Portfolio',
+        year: '2022',
+        image: '/images/sites/portfolio.png',
+        problem: 'Needed a public portfolio site to showcase projects and attract clients.',
+        solution: 'Designed and built a responsive single-page portfolio with project showcases and contact links.',
+        stack: 'React, TypeScript, Tailwind CSS',
+        outcome: 'Became the central hub for professional presence and client inquiries.',
+        link: 'https://mithamovictor.github.io',
+        featured: false,
+        order: 16,
+      },
     ];
-    await Project.insertMany(defaults);
+    // Upsert-by-title: insert only projects missing from the collection so
+    // existing databases pick up the recovered projects on next request.
+    const existing = await Project.find({}, { title: 1 }).lean<{ title: string }[]>();
+    const existingTitles = new Set(existing.map((p) => p.title));
+    const missing = defaults.filter((d) => !existingTitles.has(d.title as string));
+    if (missing.length > 0) {
+      await Project.insertMany(missing);
+    }
   }
 
   const contentCount = await SiteContent.countDocuments({ key: 'main' });

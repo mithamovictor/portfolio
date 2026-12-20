@@ -1,8 +1,8 @@
 'use client';
 
-import { FC, Suspense, useState } from 'react';
+import { FC, Suspense, useEffect, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
-import Alert from '@mui/material/Alert';
+import toast from 'react-hot-toast';
 import Box from '@mui/material/Box';
 import Button from '@mui/material/Button';
 import Card from '@mui/material/Card';
@@ -21,15 +21,21 @@ const PortalLoginForm: FC = () => {
   const searchParams = useSearchParams();
   const next = searchParams.get('next') || '/portal';
 
+  // Show a notice when the inactivity watchdog signed the user out
+  useEffect(() => {
+    if (searchParams.get('reason') === 'inactive') {
+      toast('Signed out due to inactivity.', { icon: '⏱️' });
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
-  const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
     setLoading(true);
-    setError('');
     try {
       const res = await fetch('/api/auth/login', {
         method: 'POST',
@@ -41,7 +47,7 @@ const PortalLoginForm: FC = () => {
       router.push(next);
       router.refresh();
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Login failed');
+      toast.error(err instanceof Error ? err.message : 'Login failed');
       setLoading(false);
     }
   };
@@ -51,8 +57,12 @@ const PortalLoginForm: FC = () => {
       <Container maxWidth="xs">
         <Card>
           <CardContent sx={{ p: 4 }}>
-            <Typography variant="overline" color="primary.main">{'//'} portal</Typography>
-            <Typography variant="h5" sx={{ fontWeight: 800, mb: 0.5 }}>Sign in</Typography>
+            <Typography variant="overline" color="primary.main">
+              {'//'} portal
+            </Typography>
+            <Typography variant="h5" sx={{ fontWeight: 800, mb: 0.5 }}>
+              Sign in
+            </Typography>
             <Typography variant="body2" color="text.secondary" sx={{ mb: 3 }}>
               Manage portfolio content, projects, messages and downloads.
             </Typography>
@@ -77,7 +87,6 @@ const PortalLoginForm: FC = () => {
                 sx={{ mb: 3 }}
                 autoComplete="current-password"
               />
-              {error && <Alert severity="error" sx={{ mb: 2 }}>{error}</Alert>}
               <Button type="submit" variant="contained" fullWidth size="large" disabled={loading}>
                 {loading ? <CircularProgress size={22} color="inherit" /> : 'Sign in'}
               </Button>

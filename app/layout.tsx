@@ -1,4 +1,5 @@
 import { ReactNode } from 'react';
+import Script from 'next/script';
 import { Poppins, Roboto_Mono } from 'next/font/google';
 import Footer from '@/app/components/Footer';
 import Header from '@/app/components/Header';
@@ -51,6 +52,20 @@ export default function RootLayout({ children }: Readonly<{ children: ReactNode 
             <Footer />
           </Box>
         </ThemeRegistry>
+        {/* Buy Me a Coffee floating button — renders its own widget */}
+        <Script
+          src="https://cdnjs.buymeacoffee.com/1.0.0/button.prod.min.js"
+          data-name="bmc-button"
+          data-slug="mithamovictor"
+          data-color="#FFDD00"
+          data-emoji="☕"
+          data-font="Cookie"
+          data-text="Buy me a coffee"
+          data-outline-color="#000000"
+          data-font-color="#000000"
+          data-coffee-color="#ffffff"
+          strategy="afterInteractive"
+        />
       </body>
     </html>
   );

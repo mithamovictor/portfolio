@@ -62,7 +62,7 @@ const Header: FC = () => {
               width={1344}
               height={756}
               priority
-              style={{ height: 38, width: 'auto', display: 'block' }}
+              style={{ height: 46, width: 'auto', display: 'block' }}
             />
           </Box>
 

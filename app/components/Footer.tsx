@@ -7,6 +7,7 @@ import Typography from '@mui/material/Typography';
 import Image from 'next/image';
 import GitHubIcon from '@mui/icons-material/GitHub';
 import LinkedInIcon from '@mui/icons-material/LinkedIn';
+import CoffeeIcon from '@mui/icons-material/Coffee';
 
 /**
  * Site footer — branding, quick links and socials.
@@ -24,7 +25,7 @@ const Footer: FC = () => {
               alt="Victor Mithamo"
               width={1344}
               height={756}
-              style={{ height: 34, width: 'auto', display: 'block', marginBottom: 12 }}
+              style={{ height: 41, width: 'auto', display: 'block', marginBottom: 12 }}
             />
             <Typography variant="body2" color="text.secondary" sx={{ maxWidth: 340, lineHeight: 1.7 }}>
               Java backend engineer and full-stack developer. Building reliable, scalable business applications —
@@ -75,6 +76,20 @@ const Footer: FC = () => {
                 sx={{ color: 'text.primary', '&:hover': { color: 'primary.main' } }}
               >
                 <LinkedInIcon />
+              </Link>
+              <Link
+                href="https://buymeacoffee.com/mithamovictor"
+                target="_blank"
+                rel="noopener noreferrer"
+                aria-label="Buy me a coffee"
+                sx={{
+                  color: 'text.primary',
+                  '&:hover': { color: 'primary.main' },
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                }}
+              >
+                <CoffeeIcon />
               </Link>
             </Box>
             <Typography variant="body2" color="text.secondary">

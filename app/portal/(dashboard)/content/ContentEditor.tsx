@@ -17,7 +17,7 @@ import Typography from '@mui/material/Typography';
 import AddIcon from '@mui/icons-material/Add';
 import DeleteIcon from '@mui/icons-material/Delete';
 import SaveIcon from '@mui/icons-material/Save';
-import { ISiteContent } from '@/lib/models';
+import type { ISiteContent } from '@/lib/models';
 
 /**
  * Site content editor — edits the SiteContent document via PUT

@@ -19,8 +19,10 @@ const MessageThreadPage: FC<{ params: Promise<{ token: string }> }> = async ({ p
 
   let thread = null;
   try {
-    await connectDB();
-    thread = await ContactMessage.findOne({ token: /^[a-f0-9]{48}$/.test(token) ? token : '' }).lean();
+    const dataSource = await connectDB();
+    thread = await dataSource.getRepository(ContactMessage).findOne({
+      where: { token: /^[a-f0-9]{48}$/.test(token) ? token : '' },
+    });
   } catch (e) {
     console.error('Thread page error:', e);
   }
@@ -29,24 +31,32 @@ const MessageThreadPage: FC<{ params: Promise<{ token: string }> }> = async ({ p
     return (
       <Box sx={{ py: { xs: 8, md: 14 }, textAlign: 'center' }}>
         <Container maxWidth="sm">
-          <Typography variant="h5" sx={{ fontWeight: 700, mb: 1 }}>Thread not found</Typography>
-          <Typography color="text.secondary" sx={{ mb: 3 }}>
-            This link is invalid or has expired. If you submitted the contact form, check your email for the correct link.
+          <Typography variant="h5" sx={{ fontWeight: 700, mb: 1 }}>
+            Thread not found
           </Typography>
-          <Button component="a" href="/contact" variant="contained">Back to contact</Button>
+          <Typography color="text.secondary" sx={{ mb: 3 }}>
+            This link is invalid or has expired. If you submitted the contact form, check your email for the correct
+            link.
+          </Typography>
+          <Button component="a" href="/contact" variant="contained">
+            Back to contact
+          </Button>
         </Container>
       </Box>
     );
   }
 
-  const date = (d: Date | string) =>
-    new Date(d).toLocaleString('en-KE', { dateStyle: 'medium', timeStyle: 'short' });
+  const date = (d: Date | string) => new Date(d).toLocaleString('en-KE', { dateStyle: 'medium', timeStyle: 'short' });
 
   return (
     <Box sx={{ py: { xs: 6, md: 10 } }}>
       <Container maxWidth="md">
-        <Typography variant="overline" color="primary.main">{'//'} conversation</Typography>
-        <Typography variant="h4" sx={{ fontWeight: 800, mb: 1 }}>Your message thread</Typography>
+        <Typography variant="overline" color="primary.main">
+          {'//'} conversation
+        </Typography>
+        <Typography variant="h4" sx={{ fontWeight: 800, mb: 1 }}>
+          Your message thread
+        </Typography>
         <Typography color="text.secondary" sx={{ mb: 4 }}>
           Conversation with Victor Mithamo · started {date(thread.createdAt)}
         </Typography>
@@ -65,9 +75,22 @@ const MessageThreadPage: FC<{ params: Promise<{ token: string }> }> = async ({ p
 
           {/* Replies (admin + client) */}
           {thread.replies?.map((r, i) => (
-            <Card key={i} sx={{ alignSelf: r.from === 'admin' ? 'flex-end' : 'flex-start', maxWidth: '85%', bgcolor: r.from === 'admin' ? '#161616' : 'background.paper', color: r.from === 'admin' ? '#f6f6f6' : 'text.primary', border: '1px solid', borderColor: 'divider' }}>
+            <Card
+              key={i}
+              sx={{
+                alignSelf: r.from === 'admin' ? 'flex-end' : 'flex-start',
+                maxWidth: '85%',
+                bgcolor: r.from === 'admin' ? '#161616' : 'background.paper',
+                color: r.from === 'admin' ? '#f6f6f6' : 'text.primary',
+                border: '1px solid',
+                borderColor: 'divider',
+              }}
+            >
               <CardContent sx={{ p: 2.5 }}>
-                <Typography variant="overline" sx={{ display: 'block', mb: 0.5, color: r.from === 'admin' ? '#f0523d' : 'text.secondary' }}>
+                <Typography
+                  variant="overline"
+                  sx={{ display: 'block', mb: 0.5, color: r.from === 'admin' ? '#f0523d' : 'text.secondary' }}
+                >
                   {r.from === 'admin' ? 'Victor' : 'You'} · {date(r.createdAt)}
                 </Typography>
                 <Typography sx={{ whiteSpace: 'pre-wrap' }}>{r.body}</Typography>

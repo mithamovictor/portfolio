@@ -10,8 +10,8 @@ import ContentEditor from '@/app/portal/(dashboard)/content/ContentEditor';
 const ContentPage: FC = async () => {
   let content = null;
   try {
-    await connectDB();
-    content = await SiteContent.findOne({ key: 'main' }).lean();
+    const dataSource = await connectDB();
+    content = await dataSource.getRepository(SiteContent).findOne({ where: { key: 'main' } });
   } catch (e) {
     console.error('Content page error:', e);
   }

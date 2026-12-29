@@ -17,7 +17,7 @@ import Typography from '@mui/material/Typography';
 import DownloadIcon from '@mui/icons-material/Download';
 import LockIcon from '@mui/icons-material/Lock';
 import PaidIcon from '@mui/icons-material/Paid';
-import { IProject } from '@/lib/models';
+import type { IProject } from '@/lib/models';
 
 /**
  * Download page client logic:

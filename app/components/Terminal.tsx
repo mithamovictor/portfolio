@@ -21,7 +21,7 @@ const DEFAULT_LINES: TerminalLine[] = [
   { text: '$ stack --primary', color: '#797979' },
   { text: 'java · spring-boot · microservices', color: '#e7e7e7' },
   { text: 'react · next.js · node.js', color: '#e7e7e7' },
-  { text: 'postgresql · mongodb · redis', color: '#e7e7e7' },
+  { text: 'postgresql · redis · rustfs', color: '#e7e7e7' },
   { text: '$ status: open_to_work', color: '#2e9e5b' },
   { text: '> book a call → /contact', color: '#f6f6f6' },
 ];

@@ -1,7 +1,8 @@
 import { NextRequest, NextResponse } from 'next/server';
 import connectDB from '@/lib/db';
-import { Project, seedIfEmpty, IProject } from '@/lib/models';
+import { Project } from '@/lib/models';
 import { getSession } from '@/lib/auth';
+import type { FindOptionsWhere } from 'typeorm';
 
 /**
  * GET /api/projects — public list of projects.
@@ -11,15 +12,18 @@ import { getSession } from '@/lib/auth';
  */
 export async function GET(req: NextRequest) {
   try {
-    await connectDB();
-    await seedIfEmpty();
+    const dataSource = await connectDB();
+    const projectRepo = dataSource.getRepository(Project);
 
     const { searchParams } = new URL(req.url);
-    const filter: Record<string, unknown> = { visible: { $ne: false } };
-    if (searchParams.get('featured') === 'true') filter.featured = true;
-    if (searchParams.get('downloadable') === 'true') filter.downloadable = true;
+    const where: FindOptionsWhere<Project> = { visible: true };
+    if (searchParams.get('featured') === 'true') where.featured = true;
+    if (searchParams.get('downloadable') === 'true') where.downloadable = true;
 
-    const projects = await Project.find(filter).sort({ order: 1, createdAt: -1 }).lean<IProject[]>();
+    const projects = await projectRepo.find({
+      where,
+      order: { order: 'ASC', createdAt: 'DESC' },
+    });
     return NextResponse.json({ projects });
   } catch (e) {
     console.error('Projects GET error:', e);
@@ -37,28 +41,31 @@ export async function POST(req: NextRequest) {
   if (!session) return NextResponse.json({ error: 'Unauthorized.' }, { status: 401 });
 
   try {
-    await connectDB();
+    const dataSource = await connectDB();
+    const projectRepo = dataSource.getRepository(Project);
     const body = await req.json();
     if (!body.title) {
       return NextResponse.json({ error: 'Title is required.' }, { status: 400 });
     }
 
     // Whitelist fields so clients can't inject arbitrary props
-    const project = await Project.create({
-      title: body.title,
-      year: body.year || '',
-      image: body.image || '',
-      problem: body.problem || '',
-      solution: body.solution || '',
-      stack: body.stack || '',
-      outcome: body.outcome || '',
-      link: body.link || '#',
-      featured: Boolean(body.featured),
-      downloadable: Boolean(body.downloadable),
-      visible: body.visible !== false,
-      price: Number(body.price) || 0,
-      order: Number(body.order) || 0,
-    });
+    const project = await projectRepo.save(
+      projectRepo.create({
+        title: body.title,
+        year: body.year || '',
+        image: body.image || '',
+        problem: body.problem || '',
+        solution: body.solution || '',
+        stack: body.stack || '',
+        outcome: body.outcome || '',
+        link: body.link || '#',
+        featured: Boolean(body.featured),
+        downloadable: Boolean(body.downloadable),
+        visible: body.visible !== false,
+        price: Number(body.price) || 0,
+        order: Number(body.order) || 0,
+      }),
+    );
 
     return NextResponse.json({ ok: true, project }, { status: 201 });
   } catch (e) {

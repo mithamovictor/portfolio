@@ -1,7 +1,7 @@
 import { FC } from 'react';
 import Box from '@mui/material/Box';
 import Typography from '@mui/material/Typography';
-import connectDB from '@/lib/db';
+import connectDB, { isUuid } from '@/lib/db';
 import { User } from '@/lib/models';
 import { requireAdmin } from '@/lib/auth';
 import ProfileForm from '@/app/portal/(dashboard)/profile/ProfileForm';
@@ -12,8 +12,10 @@ import ProfileForm from '@/app/portal/(dashboard)/profile/ProfileForm';
  */
 const ProfilePage: FC = async () => {
   const session = await requireAdmin();
-  await connectDB();
-  const user = await User.findById(session.sub).lean();
+  const dataSource = await connectDB();
+  const user = isUuid(session.sub)
+    ? await dataSource.getRepository(User).findOne({ where: { _id: session.sub } })
+    : null;
 
   return (
     <Box>

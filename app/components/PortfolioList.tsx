@@ -5,7 +5,7 @@ import Box from '@mui/material/Box';
 import Divider from '@mui/material/Divider';
 import PortfolioItem from '@/app/components/PortfolioItem';
 import Reveal from '@/app/components/Reveal';
-import { IProject } from '@/lib/models';
+import type { IProject } from '@/lib/models';
 
 /**
  * Project list — vertical rows of image + details, alternating sides

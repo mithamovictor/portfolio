@@ -9,8 +9,11 @@ import MessagesInbox from '@/app/portal/(dashboard)/messages/MessagesInbox';
 const MessagesPage: FC = async () => {
   let messages: import('@/lib/models').IContactMessage[] = [];
   try {
-    await connectDB();
-    messages = await ContactMessage.find().sort({ createdAt: -1 }).limit(200).lean();
+    const dataSource = await connectDB();
+    messages = await dataSource.getRepository(ContactMessage).find({
+      order: { createdAt: 'DESC' },
+      take: 200,
+    });
   } catch (e) {
     console.error('Messages page error:', e);
   }

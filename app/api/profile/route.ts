@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
-import connectDB from '@/lib/db';
+import connectDB, { isUuid } from '@/lib/db';
 import { User } from '@/lib/models';
 import { getSession, verifyPassword, hashPassword, createToken, setAuthCookie } from '@/lib/auth';
 
@@ -22,8 +22,10 @@ export async function PUT(req: NextRequest) {
 
     const { name, email, currentPassword, newPassword } = await req.json();
 
-    await connectDB();
-    const user = await User.findById(session.sub);
+    const dataSource = await connectDB();
+    const userRepo = dataSource.getRepository(User);
+    if (!isUuid(session.sub)) return NextResponse.json({ error: 'User not found.' }, { status: 404 });
+    const user = await userRepo.findOne({ where: { _id: session.sub } });
     if (!user) return NextResponse.json({ error: 'User not found.' }, { status: 404 });
 
     const wantsPasswordChange = Boolean(newPassword);
@@ -51,14 +53,16 @@ export async function PUT(req: NextRequest) {
       }
       if (cleanEmail !== user.email) {
         // Ensure no other account already uses this email
-        const taken = await User.findOne({ email: cleanEmail, _id: { $ne: user._id } });
-        if (taken) return NextResponse.json({ error: 'That email is already in use.' }, { status: 409 });
+        const taken = await userRepo.findOne({ where: { email: cleanEmail } });
+        if (taken && taken._id !== user._id) {
+          return NextResponse.json({ error: 'That email is already in use.' }, { status: 409 });
+        }
         user.email = cleanEmail;
         emailChanged = true;
       }
     }
 
-    await user.save();
+    await userRepo.save(user);
 
     // Re-issue the session token when the email changed so getSession()
     // returns the fresh address everywhere.

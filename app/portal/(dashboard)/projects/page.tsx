@@ -9,8 +9,8 @@ import ProjectsManager from '@/app/portal/(dashboard)/projects/ProjectsManager';
 const ProjectsPage: FC = async () => {
   let projects: IProject[] = [];
   try {
-    await connectDB();
-    projects = await Project.find({}).sort({ order: 1 }).lean<IProject[]>();
+    const dataSource = await connectDB();
+    projects = await dataSource.getRepository(Project).find({ order: { order: 'ASC' } });
   } catch (e) {
     console.error('Projects page error:', e);
   }

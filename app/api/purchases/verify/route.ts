@@ -13,8 +13,10 @@ import { randomBytes } from 'crypto';
  * Idempotent: safe to call multiple times for the same reference.
  */
 async function fulfillPurchase(reference: string): Promise<boolean> {
-  await connectDB();
-  const purchase = await Purchase.findOne({ paystackReference: reference });
+  const dataSource = await connectDB();
+  const purchaseRepo = dataSource.getRepository(Purchase);
+  const projectRepo = dataSource.getRepository(Project);
+  const purchase = await purchaseRepo.findOne({ where: { paystackReference: reference } });
   if (!purchase) return false;
   if (purchase.status === 'paid') return true; // already fulfilled
 
@@ -22,7 +24,7 @@ async function fulfillPurchase(reference: string): Promise<boolean> {
   const tx = await verifyTransaction(reference);
   if (!tx || tx.status !== 'success') return false;
 
-  const project = await Project.findById(purchase.projectId);
+  const project = await projectRepo.findOne({ where: { _id: purchase.projectId } });
   if (!project || !project.codeKey) return false;
 
   // Generate the unique code (proof of purchase) and one-time token
@@ -33,7 +35,7 @@ async function fulfillPurchase(reference: string): Promise<boolean> {
   purchase.downloadCode = downloadCode;
   purchase.downloadToken = downloadToken;
   purchase.downloadTokenUsed = false;
-  await purchase.save();
+  await purchaseRepo.save(purchase);
 
   // Email the buyer their one-time download link
   const downloadUrl = `${siteUrl()}/api/download/${downloadToken}`;
@@ -65,8 +67,10 @@ async function fulfillPurchase(reference: string): Promise<boolean> {
  * a single message. Idempotent via the CartOrder status check.
  */
 async function fulfillCartOrder(reference: string): Promise<boolean> {
-  await connectDB();
-  const order = await CartOrder.findOne({ paystackReference: reference });
+  const dataSource = await connectDB();
+  const orderRepo = dataSource.getRepository(CartOrder);
+  const purchaseRepo = dataSource.getRepository(Purchase);
+  const order = await orderRepo.findOne({ where: { paystackReference: reference } });
   if (!order) return false;
   if (order.status === 'paid') return true; // already fulfilled
 
@@ -81,19 +85,21 @@ async function fulfillCartOrder(reference: string): Promise<boolean> {
   for (const [i, item] of order.items.entries()) {
     const downloadCode = `VM-${randomBytes(4).toString('hex').toUpperCase()}`;
     const downloadToken = randomBytes(24).toString('hex');
-    await Purchase.create({
-      projectId: item.projectId,
-      projectTitle: item.projectTitle,
-      email: order.email,
-      amount: item.amount,
-      currency: order.currency || 'USD',
-      // Suffix keeps paystackReference unique per item while tracing to the cart ref
-      paystackReference: `${reference}-${i}`,
-      status: 'paid',
-      downloadCode,
-      downloadToken,
-      downloadTokenUsed: false,
-    });
+    await purchaseRepo.save(
+      purchaseRepo.create({
+        projectId: item.projectId,
+        projectTitle: item.projectTitle,
+        email: order.email,
+        amount: item.amount,
+        currency: order.currency || 'USD',
+        // Suffix keeps paystackReference unique per item while tracing to the cart ref
+        paystackReference: `${reference}-${i}`,
+        status: 'paid',
+        downloadCode,
+        downloadToken,
+        downloadTokenUsed: false,
+      }),
+    );
     fulfilled.push({
       title: item.projectTitle,
       code: downloadCode,
@@ -102,7 +108,7 @@ async function fulfillCartOrder(reference: string): Promise<boolean> {
   }
 
   order.status = 'paid';
-  await order.save();
+  await orderRepo.save(order);
 
   if (isEmailConfigured() && fulfilled.length > 0) {
     const rows = fulfilled
@@ -140,8 +146,9 @@ export async function GET(req: NextRequest) {
     // Single-item purchases and cart orders share this endpoint — cart
     // references start with "vm-cart-"
     const ok = reference.startsWith('vm-cart-') ? await fulfillCartOrder(reference) : await fulfillPurchase(reference);
-    const purchase = await Purchase.findOne({ paystackReference: reference }).lean();
-    const cartOrder = await CartOrder.findOne({ paystackReference: reference }).lean();
+    const dataSource = await connectDB();
+    const purchase = await dataSource.getRepository(Purchase).findOne({ where: { paystackReference: reference } });
+    const cartOrder = await dataSource.getRepository(CartOrder).findOne({ where: { paystackReference: reference } });
 
     if (ok) {
       return NextResponse.json({

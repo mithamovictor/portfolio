@@ -13,7 +13,7 @@ import CloudUploadIcon from '@mui/icons-material/CloudUpload';
 import SecurityIcon from '@mui/icons-material/Security';
 import SectionHeading from '@/app/components/SectionHeading';
 import Reveal from '@/app/components/Reveal';
-import { ISiteContent } from '@/lib/models';
+import type { ISiteContent } from '@/lib/models';
 
 // Maps the `icon` key stored in the DB to a concrete MUI icon component
 const iconMap: Record<string, FC> = {

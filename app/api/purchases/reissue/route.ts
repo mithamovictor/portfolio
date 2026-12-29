@@ -16,18 +16,25 @@ const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 export async function POST(req: NextRequest) {
   try {
     const { code, email } = await req.json();
-    const cleanCode = String(code || '').trim().toUpperCase();
-    const cleanEmail = String(email || '').trim().toLowerCase();
+    const cleanCode = String(code || '')
+      .trim()
+      .toUpperCase();
+    const cleanEmail = String(email || '')
+      .trim()
+      .toLowerCase();
 
     if (!cleanCode || !EMAIL_RE.test(cleanEmail)) {
       return NextResponse.json({ error: 'Purchase code and valid email are required.' }, { status: 400 });
     }
 
-    await connectDB();
-    const purchase = await Purchase.findOne({
-      downloadCode: cleanCode,
-      email: cleanEmail,
-      status: 'paid',
+    const dataSource = await connectDB();
+    const purchaseRepo = dataSource.getRepository(Purchase);
+    const purchase = await purchaseRepo.findOne({
+      where: {
+        downloadCode: cleanCode,
+        email: cleanEmail,
+        status: 'paid',
+      },
     });
 
     // Generic failure — don't reveal whether the code exists
@@ -39,11 +46,16 @@ export async function POST(req: NextRequest) {
     purchase.downloadToken = randomBytes(24).toString('hex');
     purchase.downloadTokenUsed = false;
     purchase.downloadTokenUsedAt = null;
-    await purchase.save();
+    await purchaseRepo.save(purchase);
 
     const downloadUrl = `${siteUrl()}/api/download/${purchase.downloadToken}`;
     const esc = (s: string) =>
-      s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+      s
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
 
     if (isEmailConfigured()) {
       await sendEmail(

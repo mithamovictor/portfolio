@@ -21,13 +21,15 @@ export async function GET(_req: NextRequest, { params }: Params) {
       return NextResponse.json({ error: 'Download storage is not configured.' }, { status: 503 });
     }
 
-    await connectDB();
+    const dataSource = await connectDB();
+    const purchaseRepo = dataSource.getRepository(Purchase);
+    const projectRepo = dataSource.getRepository(Project);
     const { token } = await params;
     if (!/^[a-f0-9]{48}$/.test(token)) {
       return NextResponse.json({ error: 'Invalid download link.' }, { status: 404 });
     }
 
-    const purchase = await Purchase.findOne({ downloadToken: token });
+    const purchase = await purchaseRepo.findOne({ where: { downloadToken: token } });
     if (!purchase) {
       return NextResponse.json({ error: 'Download link not found.' }, { status: 404 });
     }
@@ -41,7 +43,7 @@ export async function GET(_req: NextRequest, { params }: Params) {
       );
     }
 
-    const project = await Project.findById(purchase.projectId);
+    const project = await projectRepo.findOne({ where: { _id: purchase.projectId } });
     if (!project?.codeKey) {
       return NextResponse.json({ error: 'Code archive missing.' }, { status: 404 });
     }
@@ -50,7 +52,7 @@ export async function GET(_req: NextRequest, { params }: Params) {
     // buyer refreshes or shares the link afterwards.
     purchase.downloadTokenUsed = true;
     purchase.downloadTokenUsedAt = new Date();
-    await purchase.save();
+    await purchaseRepo.save(purchase);
 
     // Presigned URL valid for 5 minutes — long enough to start the download
     const url = await presignGet(project.codeKey, 300);

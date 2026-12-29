@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
-import connectDB from '@/lib/db';
+import connectDB, { isUuid } from '@/lib/db';
 import { Project } from '@/lib/models';
 import { presignGet, isRustFSConfigured } from '@/lib/rustfs';
 
@@ -17,9 +17,12 @@ export async function GET(_req: NextRequest, { params }: Params) {
       return NextResponse.json({ error: 'Download storage is not configured.' }, { status: 503 });
     }
 
-    await connectDB();
+    const dataSource = await connectDB();
     const { id } = await params;
-    const project = await Project.findById(id);
+    if (!isUuid(id)) {
+      return NextResponse.json({ error: 'No free download available for this project.' }, { status: 404 });
+    }
+    const project = await dataSource.getRepository(Project).findOne({ where: { _id: id } });
 
     if (!project || !project.downloadable || !project.codeKey) {
       return NextResponse.json({ error: 'No free download available for this project.' }, { status: 404 });

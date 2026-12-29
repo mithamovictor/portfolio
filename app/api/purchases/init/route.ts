@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { randomBytes } from 'crypto';
-import connectDB from '@/lib/db';
+import connectDB, { isUuid } from '@/lib/db';
 import { Project, Purchase } from '@/lib/models';
 import { initializeTransaction, isPaystackConfigured, siteUrl } from '@/lib/paystack';
 
@@ -33,8 +33,11 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: 'A valid email is required to receive your download link.' }, { status: 400 });
     }
 
-    await connectDB();
-    const project = await Project.findById(projectId);
+    const dataSource = await connectDB();
+    if (!isUuid(String(projectId))) {
+      return NextResponse.json({ error: 'Project not found.' }, { status: 404 });
+    }
+    const project = await dataSource.getRepository(Project).findOne({ where: { _id: String(projectId) } });
     if (!project) return NextResponse.json({ error: 'Project not found.' }, { status: 404 });
     if (!project.downloadable || !project.codeKey) {
       return NextResponse.json({ error: 'This project has no downloadable code.' }, { status: 400 });
@@ -46,15 +49,17 @@ export async function POST(req: NextRequest) {
     // Unique Paystack reference for this attempt
     const reference = `vm-${project._id.toString().slice(-6)}-${randomBytes(8).toString('hex')}`;
 
-    await Purchase.create({
-      projectId: project._id,
-      projectTitle: project.title,
-      email: cleanEmail,
-      amount: project.price,
-      currency: 'USD',
-      paystackReference: reference,
-      status: 'pending',
-    });
+    await dataSource.getRepository(Purchase).save(
+      dataSource.getRepository(Purchase).create({
+        projectId: project._id,
+        projectTitle: project.title,
+        email: cleanEmail,
+        amount: project.price,
+        currency: 'USD',
+        paystackReference: reference,
+        status: 'pending',
+      }),
+    );
 
     const callbackUrl = `${siteUrl()}/download?reference=${reference}`;
     const { authorizationUrl } = await initializeTransaction({

@@ -9,7 +9,7 @@ const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 /**
  * POST /api/contact — public contact form endpoint.
  * 1. Validates input.
- * 2. Stores the message in MongoDB with a unique thread token.
+ * 2. Stores the message in Postgres with a unique thread token.
  * 3. Emails the site owner a notification.
  * 4. Emails the sender an auto-reply containing their private thread
  *    link (/message/<token>) for two-way communication.
@@ -19,7 +19,9 @@ export async function POST(req: NextRequest) {
     const body = await req.json();
     const firstName = String(body.firstName || '').trim();
     const lastName = String(body.lastName || '').trim();
-    const email = String(body.email || '').trim().toLowerCase();
+    const email = String(body.email || '')
+      .trim()
+      .toLowerCase();
     const message = String(body.message || '').trim();
 
     // Basic validation
@@ -30,21 +32,30 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: 'A valid email is required.' }, { status: 400 });
     }
     if (message.length < 10) {
-      return NextResponse.json({ error: 'Please write a slightly longer message (min 10 characters).' }, { status: 400 });
+      return NextResponse.json(
+        { error: 'Please write a slightly longer message (min 10 characters).' },
+        { status: 400 },
+      );
     }
 
-    await connectDB();
+    const dataSource = await connectDB();
+    const messageRepo = dataSource.getRepository(ContactMessage);
 
     // Generate an unguessable token so only the sender can view the thread
     const token = randomBytes(24).toString('hex');
-    const doc = await ContactMessage.create({ firstName, lastName, email, message, token });
+    const doc = await messageRepo.save(messageRepo.create({ firstName, lastName, email, message, token }));
 
     const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || 'http://localhost:3000';
     const threadUrl = `${siteUrl}/message/${token}`;
     const ownerEmail = process.env.PORTFOLIO_OWNER_EMAIL || process.env.BREVO_FROM_EMAIL || 'hello@mithamo.cc';
 
     const esc = (s: string) =>
-      s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+      s
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
 
     if (isEmailConfigured()) {
       // Notification to the site owner

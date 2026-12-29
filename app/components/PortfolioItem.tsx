@@ -27,7 +27,6 @@ import {
   SiTypescript,
   SiDocker,
   SiKubernetes,
-  SiMongodb,
   SiRedis,
 } from 'react-icons/si';
 import { MdCode, MdVideoLibrary } from 'react-icons/md';
@@ -43,7 +42,6 @@ const techIconMap: Record<string, IconType | ElementType<{ size?: number | strin
   nextjs: SiNextdotjs,
   typescript: SiTypescript,
   postgresql: SiPostgresql,
-  mongodb: SiMongodb,
   mysql: SiMysql,
   redis: SiRedis,
   docker: SiDocker,

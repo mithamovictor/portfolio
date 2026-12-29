@@ -4,7 +4,7 @@ import Container from '@mui/material/Container';
 import Grid from '@mui/material/Grid';
 import Typography from '@mui/material/Typography';
 import Reveal from '@/app/components/Reveal';
-import { ISiteContent } from '@/lib/models';
+import type { ISiteContent } from '@/lib/models';
 
 /**
  * Stats strip — numbers are editable from the portal (SiteContent.stats).

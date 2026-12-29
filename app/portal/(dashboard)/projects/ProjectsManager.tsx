@@ -30,7 +30,7 @@ import EditIcon from '@mui/icons-material/Edit';
 import SaveIcon from '@mui/icons-material/Save';
 import VisibilityIcon from '@mui/icons-material/Visibility';
 import VisibilityOffIcon from '@mui/icons-material/VisibilityOff';
-import { IProject } from '@/lib/models';
+import type { IProject } from '@/lib/models';
 import Reveal from '@/app/components/Reveal';
 
 // Empty form template for creating a project

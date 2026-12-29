@@ -17,7 +17,7 @@ export const dynamic = 'force-dynamic';
 
 /**
  * Contact page — Calendly booking card + message form. Submissions are
- * stored in MongoDB and trigger notification + auto-reply emails with a
+ * stored in Postgres and trigger notification + auto-reply emails with a
  * private thread link for two-way communication.
  */
 const ContactPage: FC = async () => {

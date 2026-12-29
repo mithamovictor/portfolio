@@ -1,37 +1,62 @@
-import mongoose from 'mongoose';
+import 'reflect-metadata';
+import { DataSource, EntityTarget, ObjectLiteral, Repository } from 'typeorm';
+import { BlogPost, CartOrder, ContactMessage, Project, Purchase, SiteContent, User } from '@/lib/models';
 
-const MONGODB_URI = process.env.MONGODB_URI;
+const DATABASE_URL = process.env.DATABASE_URL;
 
-if (!MONGODB_URI && process.env.NODE_ENV === 'production') {
-  // Warn at module load in production, but don't crash the build —
-  // pages degrade gracefully to default content.
-  console.warn('MONGODB_URI is not set — database features will be unavailable.');
+if (!DATABASE_URL && process.env.NODE_ENV === 'production') {
+  console.warn('DATABASE_URL is not set — database features will be unavailable.');
 }
 
-interface MongooseCache {
-  conn: typeof mongoose | null;
-  promise: Promise<typeof mongoose> | null;
+const ENTITIES = [User, SiteContent, Project, ContactMessage, Purchase, CartOrder, BlogPost];
+
+interface TypeORMCache {
+  dataSource: DataSource | null;
+  promise: Promise<DataSource> | null;
 }
 
 declare global {
-  var mongoose: MongooseCache | undefined;
+  var portfolioTypeORM: TypeORMCache | undefined;
 }
 
-const cached: MongooseCache = global.mongoose ?? { conn: null, promise: null };
-global.mongoose = cached;
+const cached: TypeORMCache = global.portfolioTypeORM ?? { dataSource: null, promise: null };
+global.portfolioTypeORM = cached;
 
-async function connectDB(): Promise<typeof mongoose> {
-  if (cached.conn) return cached.conn;
+async function connectDB(): Promise<DataSource> {
+  if (cached.dataSource?.isInitialized) return cached.dataSource;
   if (!cached.promise) {
-    if (!MONGODB_URI) {
-      throw new Error('MONGODB_URI is not configured.');
+    if (!DATABASE_URL) {
+      throw new Error('DATABASE_URL is not configured.');
     }
-    cached.promise = mongoose.connect(MONGODB_URI, {
-      bufferCommands: false,
-    });
+
+    cached.promise = (async () => {
+      const dataSource = new DataSource({
+        type: 'postgres',
+        url: DATABASE_URL,
+        entities: ENTITIES,
+        synchronize: true,
+        logging: process.env.TYPEORM_LOGGING === 'true',
+      });
+      await dataSource.initialize();
+      cached.dataSource = dataSource;
+      return dataSource;
+    })();
   }
-  cached.conn = await cached.promise;
-  return cached.conn;
+
+  return cached.promise;
+}
+
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+export function isUuid(value: string): boolean {
+  return UUID_RE.test(value);
+}
+
+export async function getRepository<Entity extends ObjectLiteral>(
+  entity: EntityTarget<Entity>,
+): Promise<Repository<Entity>> {
+  const dataSource = await connectDB();
+  return dataSource.getRepository(entity);
 }
 
 export default connectDB;

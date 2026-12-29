@@ -16,14 +16,14 @@ import { getSiteContent } from '@/lib/content';
 import { getProjects } from '@/lib/projects';
 
 // DB + dev.to driven — must render per request. Prerendering at Docker
-// build time has no MONGODB_URI/DEV_TO_API_KEY, which baked in empty
+// build time has no DATABASE_URL/DEV_TO_API_KEY, which baked in empty
 // projects and posts.
 export const dynamic = 'force-dynamic';
 
 /**
  * Homepage — single scrolling page in the tamalsen.dev style:
  * hero → stats → services → featured work → blog → CTA.
- * All content is fetched server-side from MongoDB / dev.to.
+ * All content is fetched server-side from Postgres / dev.to.
  */
 const Home: FC = async () => {
   // Fetch content and the 4 most recent projects (by year) in parallel

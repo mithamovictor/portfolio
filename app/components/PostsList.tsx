@@ -8,7 +8,7 @@ import { getBlogPosts } from '@/lib/blog';
 import { DevToArticle } from '@/lib/devto';
 
 /**
- * Blog list — renders articles from the MongoDB `blogposts` cache
+ * Blog list — renders articles from the Postgres `blog_posts` cache
  * (synced from dev.to daily at 02:00 GMT). Pass `posts` to render a
  * pre-fetched page (used by /posts pagination); otherwise `limit`/`skip`
  * are applied against the cache (homepage passes limit=4).

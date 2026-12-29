@@ -15,8 +15,10 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: 'Email and password are required.' }, { status: 400 });
     }
 
-    await connectDB();
-    const user = await User.findOne({ email: String(email).toLowerCase().trim() });
+    const dataSource = await connectDB();
+    const user = await dataSource.getRepository(User).findOne({
+      where: { email: String(email).toLowerCase().trim() },
+    });
     if (!user || !(await verifyPassword(String(password), user.passwordHash))) {
       // Generic message — don't reveal whether the email exists
       return NextResponse.json({ error: 'Invalid credentials.' }, { status: 401 });

@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
-import connectDB from '@/lib/db';
+import connectDB, { isUuid } from '@/lib/db';
 import { ContactMessage } from '@/lib/models';
 import { getSession } from '@/lib/auth';
 import { sendEmail, baseEmailTemplate, isEmailConfigured } from '@/lib/email';
@@ -16,25 +16,32 @@ export async function POST(req: NextRequest, { params }: Params) {
   if (!session) return NextResponse.json({ error: 'Unauthorized.' }, { status: 401 });
 
   try {
-    await connectDB();
+    const dataSource = await connectDB();
+    const messageRepo = dataSource.getRepository(ContactMessage);
     const { id } = await params;
+    if (!isUuid(id)) return NextResponse.json({ error: 'Message not found.' }, { status: 404 });
     const { body } = await req.json();
     const reply = String(body || '').trim();
     if (!reply) return NextResponse.json({ error: 'Reply body is required.' }, { status: 400 });
 
-    const msg = await ContactMessage.findById(id);
+    const msg = await messageRepo.findOne({ where: { _id: id } });
     if (!msg) return NextResponse.json({ error: 'Message not found.' }, { status: 404 });
 
     // Append the admin reply to the thread
     msg.replies.push({ from: 'admin', body: reply, createdAt: new Date() });
     msg.read = true;
-    await msg.save();
+    await messageRepo.save(msg);
 
     // Notify the sender by email with a link to their thread
     const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || 'http://localhost:3000';
     const threadUrl = `${siteUrl}/message/${msg.token}`;
     const esc = (s: string) =>
-      s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+      s
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
 
     if (isEmailConfigured()) {
       await sendEmail(

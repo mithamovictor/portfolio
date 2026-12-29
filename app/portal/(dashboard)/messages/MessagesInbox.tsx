@@ -18,7 +18,7 @@ import Typography from '@mui/material/Typography';
 import ExpandMoreIcon from '@mui/icons-material/ExpandMore';
 import ExpandLessIcon from '@mui/icons-material/ExpandLess';
 import SendIcon from '@mui/icons-material/Send';
-import { IContactMessage } from '@/lib/models';
+import type { IContactMessage } from '@/lib/models';
 import Reveal from '@/app/components/Reveal';
 
 /**

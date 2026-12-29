@@ -11,12 +11,12 @@ type Params = { params: Promise<{ token: string }> };
  */
 export async function GET(_req: NextRequest, { params }: Params) {
   try {
-    await connectDB();
+    const dataSource = await connectDB();
     const { token } = await params;
     if (!/^[a-f0-9]{48}$/.test(token)) {
       return NextResponse.json({ error: 'Invalid thread.' }, { status: 404 });
     }
-    const msg = await ContactMessage.findOne({ token }).lean();
+    const msg = await dataSource.getRepository(ContactMessage).findOne({ where: { token } });
     if (!msg) return NextResponse.json({ error: 'Thread not found.' }, { status: 404 });
 
     // Never leak the token back or internal fields beyond what's needed

@@ -20,14 +20,14 @@ jobs:
           MISSING_ITEMS=()
 
           # Required secrets
-          for s in JWT_SECRET ADMIN_PASSWORD DEV_TO_API_KEY BREVO_API_KEY PAYSTACK_SECRET_KEY MONGONAUT_AUTH_SECRET MONGO_PASSWORD S3_ACCESS_KEY S3_SECRET_KEY; do
+          for s in JWT_SECRET ADMIN_PASSWORD DEV_TO_API_KEY BREVO_API_KEY PAYSTACK_SECRET_KEY POSTGRES_PASSWORD S3_ACCESS_KEY S3_SECRET_KEY SSH_PRIVATE_KEY TARGET_SERVER_USER TARGET_SERVER_HOST; do
             if [ -z "${!s}" ]; then
               MISSING_ITEMS+=("$s (secret)")
             fi
           done
 
           # Required variables
-          for v in NEXT_PUBLIC_SITE_URL DEV_TO_API_URL ADMIN_EMAIL PORTFOLIO_OWNER_EMAIL BREVO_FROM_EMAIL BREVO_FROM_NAME NEXT_PUBLIC_CALENDLY_URL MONGO_USER MONGO_DB S3_BUCKET S3_REGION; do
+          for v in NEXT_PUBLIC_SITE_URL DEV_TO_API_URL ADMIN_EMAIL PORTFOLIO_OWNER_EMAIL BREVO_FROM_EMAIL BREVO_FROM_NAME NEXT_PUBLIC_CALENDLY_URL POSTGRES_USER POSTGRES_DB S3_BUCKET RUSTFS_PUBLIC_ENDPOINT; do
             if [ -z "${!v}" ]; then
               MISSING_ITEMS+=("$v (variable)")
             fi
@@ -48,10 +48,12 @@ jobs:
           DEV_TO_API_KEY: ${{ secrets.DEV_TO_API_KEY }}
           BREVO_API_KEY: ${{ secrets.BREVO_API_KEY }}
           PAYSTACK_SECRET_KEY: ${{ secrets.PAYSTACK_SECRET_KEY }}
-          MONGONAUT_AUTH_SECRET: ${{ secrets.MONGONAUT_AUTH_SECRET }}
-          MONGO_PASSWORD: ${{ secrets.MONGO_PASSWORD }}
+          POSTGRES_PASSWORD: ${{ secrets.POSTGRES_PASSWORD }}
           S3_ACCESS_KEY: ${{ secrets.S3_ACCESS_KEY }}
           S3_SECRET_KEY: ${{ secrets.S3_SECRET_KEY }}
+          SSH_PRIVATE_KEY: ${{ secrets.SSH_PRIVATE_KEY }}
+          TARGET_SERVER_USER: ${{ secrets.TARGET_SERVER_USER }}
+          TARGET_SERVER_HOST: ${{ secrets.TARGET_SERVER_HOST }}
           NEXT_PUBLIC_SITE_URL: ${{ vars.NEXT_PUBLIC_SITE_URL }}
           DEV_TO_API_URL: ${{ vars.DEV_TO_API_URL }}
           ADMIN_EMAIL: ${{ vars.ADMIN_EMAIL }}
@@ -59,10 +61,10 @@ jobs:
           BREVO_FROM_EMAIL: ${{ vars.BREVO_FROM_EMAIL }}
           BREVO_FROM_NAME: ${{ vars.BREVO_FROM_NAME }}
           NEXT_PUBLIC_CALENDLY_URL: ${{ vars.NEXT_PUBLIC_CALENDLY_URL }}
-          MONGO_USER: ${{ vars.MONGO_USER }}
-          MONGO_DB: ${{ vars.MONGO_DB }}
-          S3_BUCKET: ${{ vars.S3_BUCKET }}
-          S3_REGION: ${{ vars.S3_REGION }}
+          POSTGRES_USER: ${{ secrets.POSTGRES_USER }}
+          POSTGRES_DB: ${{ secrets.POSTGRES_DB }}
+          S3_BUCKET: ${{ secrets.S3_BUCKET }}
+          RUSTFS_PUBLIC_ENDPOINT: ${{ secrets.RUSTFS_PUBLIC_ENDPOINT }}
 
   code-security:
     needs: validate-secrets
@@ -155,7 +157,7 @@ jobs:
 
   deploy:
     needs: [code-security, build]
-    runs-on: [self-hosted, alma9]
+    runs-on: ubuntu-latest
     permissions:
       contents: read
       packages: read
@@ -170,23 +172,14 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: 🔐 Login to GitHub Container Registry
-        uses: docker/login-action@v3
-        with:
-          registry: ${{ env.REGISTRY }}
-          username: ${{ github.actor }}
-          password: ${{ secrets.GITHUB_TOKEN }}
-
       - name: 📄 Materialize compose + env from templates
         env:
           WEB_IMAGE: ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}:${{ github.sha }}
           WEB_PORT: ${{ vars.WEB_PORT }}
-          MONGONAUT_PORT: ${{ vars.MONGONAUT_PORT }}
-          RUSTFS_CONSOLE_PORT: ${{ vars.RUSTFS_CONSOLE_PORT }}
           NEXT_PUBLIC_SITE_URL: ${{ vars.NEXT_PUBLIC_SITE_URL }}
-          MONGO_USER: ${{ vars.MONGO_USER }}
-          MONGO_PASSWORD: ${{ secrets.MONGO_PASSWORD }}
-          MONGO_DB: ${{ vars.MONGO_DB }}
+          POSTGRES_USER: ${{ vars.POSTGRES_USER }}
+          POSTGRES_PASSWORD: ${{ secrets.POSTGRES_PASSWORD }}
+          POSTGRES_DB: ${{ vars.POSTGRES_DB }}
           JWT_SECRET: ${{ secrets.JWT_SECRET }}
           ADMIN_EMAIL: ${{ vars.ADMIN_EMAIL }}
           ADMIN_PASSWORD: ${{ secrets.ADMIN_PASSWORD }}
@@ -200,17 +193,14 @@ jobs:
           S3_ACCESS_KEY: ${{ secrets.S3_ACCESS_KEY }}
           S3_SECRET_KEY: ${{ secrets.S3_SECRET_KEY }}
           S3_BUCKET: ${{ vars.S3_BUCKET }}
-          S3_REGION: ${{ vars.S3_REGION }}
+          RUSTFS_PUBLIC_ENDPOINT: ${{ vars.RUSTFS_PUBLIC_ENDPOINT }}
           NEXT_PUBLIC_CALENDLY_URL: ${{ vars.NEXT_PUBLIC_CALENDLY_URL }}
           INACTIVITY_TIMEOUT_MS: ${{ vars.INACTIVITY_TIMEOUT_MS }}
-          MONGONAUT_AUTH_SECRET: ${{ secrets.MONGONAUT_AUTH_SECRET }}
         run: |
           set -euo pipefail
 
           # Defaults for optional variables
           WEB_PORT="${WEB_PORT:-3100}"
-          MONGONAUT_PORT="${MONGONAUT_PORT:-8082}"
-          RUSTFS_CONSOLE_PORT="${RUSTFS_CONSOLE_PORT:-9100}"
           INACTIVITY_TIMEOUT_MS="${INACTIVITY_TIMEOUT_MS:-60000}"
 
           cp docker-compose.example.yml docker-compose.yml
@@ -220,12 +210,10 @@ jobs:
           declare -A SUBS=(
             [__WEB_IMAGE__]="$WEB_IMAGE"
             [__WEB_PORT__]="$WEB_PORT"
-            [__MONGONAUT_PORT__]="$MONGONAUT_PORT"
-            [__RUSTFS_CONSOLE_PORT__]="$RUSTFS_CONSOLE_PORT"
             [__NEXT_PUBLIC_SITE_URL__]="$NEXT_PUBLIC_SITE_URL"
-            [__MONGO_USER__]="$MONGO_USER"
-            [__MONGO_PASSWORD__]="$MONGO_PASSWORD"
-            [__MONGO_DB__]="$MONGO_DB"
+            [__POSTGRES_USER__]="$POSTGRES_USER"
+            [__POSTGRES_PASSWORD__]="$POSTGRES_PASSWORD"
+            [__POSTGRES_DB__]="$POSTGRES_DB"
             [__JWT_SECRET__]="$JWT_SECRET"
             [__ADMIN_EMAIL__]="$ADMIN_EMAIL"
             [__ADMIN_PASSWORD__]="$ADMIN_PASSWORD"
@@ -239,10 +227,9 @@ jobs:
             [__S3_ACCESS_KEY__]="$S3_ACCESS_KEY"
             [__S3_SECRET_KEY__]="$S3_SECRET_KEY"
             [__S3_BUCKET__]="$S3_BUCKET"
-            [__S3_REGION__]="$S3_REGION"
+            [__RUSTFS_PUBLIC_ENDPOINT__]="$RUSTFS_PUBLIC_ENDPOINT"
             [__NEXT_PUBLIC_CALENDLY_URL__]="$NEXT_PUBLIC_CALENDLY_URL"
             [__INACTIVITY_TIMEOUT_MS__]="$INACTIVITY_TIMEOUT_MS"
-            [__MONGONAUT_AUTH_SECRET__]="$MONGONAUT_AUTH_SECRET"
           )
 
           # Replace placeholders via bash string substitution — values may
@@ -276,11 +263,39 @@ jobs:
           docker compose config -q
           echo "✅ docker-compose.yml and .env materialized"
 
+      - name: 🔑 Setup SSH
+        env:
+          SSH_PRIVATE_KEY: ${{ secrets.SSH_PRIVATE_KEY }}
+          TARGET_SERVER_HOST: ${{ secrets.TARGET_SERVER_HOST }}
+          TARGET_SERVER_PORT: ${{ vars.TARGET_SERVER_PORT }}
+          DEPLOY_PATH: ${{ vars.DEPLOY_PATH }}
+        run: |
+          set -euo pipefail
+          mkdir -p ~/.ssh
+          printf '%s\n' "$SSH_PRIVATE_KEY" > ~/.ssh/deploy_key
+          chmod 600 ~/.ssh/deploy_key
+
+          HOST="$TARGET_SERVER_HOST"
+          PORT="${TARGET_SERVER_PORT:-}"
+          if [ -z "$PORT" ]; then
+            if [[ "$HOST" == *:* ]]; then PORT="${HOST##*:}"; HOST="${HOST%%:*}"; else PORT=22; fi
+          fi
+          ssh-keyscan -p "$PORT" -H "$HOST" >> ~/.ssh/known_hosts 2>/dev/null || true
+
+          {
+            echo "SSH_HOST=$HOST"
+            echo "SSH_PORT=$PORT"
+            echo "SSH_USER=${{ secrets.TARGET_SERVER_USER }}"
+            echo "DEPLOY_PATH=${DEPLOY_PATH:-/opt/portfolio}"
+          } >> "$GITHUB_ENV"
+          echo "SSH target configured"
+
       - name: 💾 Save current web image
         id: previous-state
         continue-on-error: true
         run: |
-          PREV=$(docker inspect pf_web --format '{{.Config.Image}}' 2>/dev/null || true)
+          PREV=$(ssh -i ~/.ssh/deploy_key -p "$SSH_PORT" -o StrictHostKeyChecking=yes "$SSH_USER@$SSH_HOST" \
+            "docker inspect pf_web --format '{{.Config.Image}}' 2>/dev/null || true")
           echo "prev_image=$PREV" >> "$GITHUB_OUTPUT"
           if [ -n "$PREV" ]; then
             echo "Previous web image: $PREV"
@@ -288,11 +303,30 @@ jobs:
             echo "No previous deployment found (first deploy)"
           fi
 
-      - name: 📥 Pull images
-        run: docker compose pull
+      - name: 📤 Upload compose + env to target
+        run: |
+          ssh -i ~/.ssh/deploy_key -p "$SSH_PORT" -o StrictHostKeyChecking=yes "$SSH_USER@$SSH_HOST" \
+            "mkdir -p '$DEPLOY_PATH'"
+          scp -i ~/.ssh/deploy_key -P "$SSH_PORT" -o StrictHostKeyChecking=yes \
+            docker-compose.yml .env "$SSH_USER@$SSH_HOST:$DEPLOY_PATH/"
 
-      - name: 🚀 Deploy with docker compose
-        run: docker compose up -d
+      - name: 🔐 Login to GHCR on target
+        env:
+          GHCR_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GHCR_USER: ${{ github.actor }}
+        run: |
+          printf '%s' "$GHCR_TOKEN" | ssh -i ~/.ssh/deploy_key -p "$SSH_PORT" -o StrictHostKeyChecking=yes "$SSH_USER@$SSH_HOST" \
+            "docker login ghcr.io -u '$GHCR_USER' --password-stdin"
+
+      - name: 📥 Pull images on target
+        run: |
+          ssh -i ~/.ssh/deploy_key -p "$SSH_PORT" -o StrictHostKeyChecking=yes "$SSH_USER@$SSH_HOST" \
+            "cd '$DEPLOY_PATH' && docker compose pull"
+
+      - name: 🚀 Deploy with docker compose on target
+        run: |
+          ssh -i ~/.ssh/deploy_key -p "$SSH_PORT" -o StrictHostKeyChecking=yes "$SSH_USER@$SSH_HOST" \
+            "cd '$DEPLOY_PATH' && docker compose up -d"
 
       - name: 📊 Deployment summary
         env:
@@ -303,23 +337,49 @@ jobs:
             echo "## 🚀 Portfolio Deployment"
             echo ""
             echo "- **Image**: $WEB_IMAGE"
-            echo "- **Compose services**: web, mongo, mongonaut, rustfs, storage-init"
+            echo "- **Target path**: $DEPLOY_PATH"
+            echo "- **Compose services**: web (shared Postgres + RustFS)"
             echo "- **App URL**: http://localhost:${WEB_PORT:-3100}"
           } >> "$GITHUB_STEP_SUMMARY"
 
   verify:
     needs: deploy
-    runs-on: [self-hosted, alma9]
+    runs-on: ubuntu-latest
 
     steps:
+      - name: 🔑 Setup SSH
+        env:
+          SSH_PRIVATE_KEY: ${{ secrets.SSH_PRIVATE_KEY }}
+          TARGET_SERVER_HOST: ${{ secrets.TARGET_SERVER_HOST }}
+          TARGET_SERVER_PORT: ${{ vars.TARGET_SERVER_PORT }}
+        run: |
+          set -euo pipefail
+          mkdir -p ~/.ssh
+          printf '%s\n' "$SSH_PRIVATE_KEY" > ~/.ssh/deploy_key
+          chmod 600 ~/.ssh/deploy_key
+
+          HOST="$TARGET_SERVER_HOST"
+          PORT="${TARGET_SERVER_PORT:-}"
+          if [ -z "$PORT" ]; then
+            if [[ "$HOST" == *:* ]]; then PORT="${HOST##*:}"; HOST="${HOST%%:*}"; else PORT=22; fi
+          fi
+          ssh-keyscan -p "$PORT" -H "$HOST" >> ~/.ssh/known_hosts 2>/dev/null || true
+
+          {
+            echo "SSH_HOST=$HOST"
+            echo "SSH_PORT=$PORT"
+            echo "SSH_USER=${{ secrets.TARGET_SERVER_USER }}"
+          } >> "$GITHUB_ENV"
+
       - name: ✅ Health check
         env:
           WEB_PORT: ${{ vars.WEB_PORT }}
         run: |
           PORT="${WEB_PORT:-3100}"
-          echo "Checking http://localhost:$PORT"
+          echo "Checking http://localhost:$PORT on target"
           for i in $(seq 1 30); do
-            if curl -fsS --connect-timeout 5 "http://localhost:$PORT/" > /dev/null 2>&1; then
+            if ssh -i ~/.ssh/deploy_key -p "$SSH_PORT" -o StrictHostKeyChecking=yes "$SSH_USER@$SSH_HOST" \
+              "curl -fsS --connect-timeout 5 http://localhost:$PORT/ > /dev/null 2>&1"; then
               echo "✅ Application is healthy"
               exit 0
             fi
@@ -327,31 +387,32 @@ jobs:
             sleep 10
           done
           echo "❌ Application unreachable after 300s"
-          docker ps --filter name=pf_ --format 'table {{.Names}}\t{{.Status}}\t{{.Ports}}'
+          ssh -i ~/.ssh/deploy_key -p "$SSH_PORT" -o StrictHostKeyChecking=yes "$SSH_USER@$SSH_HOST" \
+            "docker ps --filter name=pf_ --format 'table {{.Names}}\t{{.Status}}\t{{.Ports}}'"
           exit 1
 
       - name: 📋 Container status
         if: success()
-        run: docker ps --filter name=pf_ --format 'table {{.Names}}\t{{.Status}}\t{{.Ports}}'
+        run: |
+          ssh -i ~/.ssh/deploy_key -p "$SSH_PORT" -o StrictHostKeyChecking=yes "$SSH_USER@$SSH_HOST" \
+            "docker ps --filter name=pf_ --format 'table {{.Names}}\t{{.Status}}\t{{.Ports}}'"
 
   rollback:
     if: failure() && needs.verify.result == 'failure'
     needs: [deploy, verify]
-    runs-on: [self-hosted, alma9]
+    runs-on: ubuntu-latest
 
     steps:
       - uses: actions/checkout@v4
 
-      - name: 🔄 Rollback to previous image
+      - name: 📄 Materialize rollback compose + env
         env:
           PREV_IMAGE: ${{ needs.deploy.outputs.prev_image }}
           WEB_PORT: ${{ vars.WEB_PORT }}
-          MONGONAUT_PORT: ${{ vars.MONGONAUT_PORT }}
-          RUSTFS_CONSOLE_PORT: ${{ vars.RUSTFS_CONSOLE_PORT }}
           NEXT_PUBLIC_SITE_URL: ${{ vars.NEXT_PUBLIC_SITE_URL }}
-          MONGO_USER: ${{ vars.MONGO_USER }}
-          MONGO_PASSWORD: ${{ secrets.MONGO_PASSWORD }}
-          MONGO_DB: ${{ vars.MONGO_DB }}
+          POSTGRES_USER: ${{ vars.POSTGRES_USER }}
+          POSTGRES_PASSWORD: ${{ secrets.POSTGRES_PASSWORD }}
+          POSTGRES_DB: ${{ vars.POSTGRES_DB }}
           JWT_SECRET: ${{ secrets.JWT_SECRET }}
           ADMIN_EMAIL: ${{ vars.ADMIN_EMAIL }}
           ADMIN_PASSWORD: ${{ secrets.ADMIN_PASSWORD }}
@@ -365,10 +426,9 @@ jobs:
           S3_ACCESS_KEY: ${{ secrets.S3_ACCESS_KEY }}
           S3_SECRET_KEY: ${{ secrets.S3_SECRET_KEY }}
           S3_BUCKET: ${{ vars.S3_BUCKET }}
-          S3_REGION: ${{ vars.S3_REGION }}
+          RUSTFS_PUBLIC_ENDPOINT: ${{ vars.RUSTFS_PUBLIC_ENDPOINT }}
           NEXT_PUBLIC_CALENDLY_URL: ${{ vars.NEXT_PUBLIC_CALENDLY_URL }}
           INACTIVITY_TIMEOUT_MS: ${{ vars.INACTIVITY_TIMEOUT_MS }}
-          MONGONAUT_AUTH_SECRET: ${{ secrets.MONGONAUT_AUTH_SECRET }}
         run: |
           set -euo pipefail
 
@@ -379,8 +439,6 @@ jobs:
 
           WEB_IMAGE="$PREV_IMAGE"
           WEB_PORT="${WEB_PORT:-3100}"
-          MONGONAUT_PORT="${MONGONAUT_PORT:-8082}"
-          RUSTFS_CONSOLE_PORT="${RUSTFS_CONSOLE_PORT:-9100}"
           INACTIVITY_TIMEOUT_MS="${INACTIVITY_TIMEOUT_MS:-60000}"
 
           cp docker-compose.example.yml docker-compose.yml
@@ -389,12 +447,10 @@ jobs:
           declare -A SUBS=(
             [__WEB_IMAGE__]="$WEB_IMAGE"
             [__WEB_PORT__]="$WEB_PORT"
-            [__MONGONAUT_PORT__]="$MONGONAUT_PORT"
-            [__RUSTFS_CONSOLE_PORT__]="$RUSTFS_CONSOLE_PORT"
             [__NEXT_PUBLIC_SITE_URL__]="$NEXT_PUBLIC_SITE_URL"
-            [__MONGO_USER__]="$MONGO_USER"
-            [__MONGO_PASSWORD__]="$MONGO_PASSWORD"
-            [__MONGO_DB__]="$MONGO_DB"
+            [__POSTGRES_USER__]="$POSTGRES_USER"
+            [__POSTGRES_PASSWORD__]="$POSTGRES_PASSWORD"
+            [__POSTGRES_DB__]="$POSTGRES_DB"
             [__JWT_SECRET__]="$JWT_SECRET"
             [__ADMIN_EMAIL__]="$ADMIN_EMAIL"
             [__ADMIN_PASSWORD__]="$ADMIN_PASSWORD"
@@ -408,10 +464,9 @@ jobs:
             [__S3_ACCESS_KEY__]="$S3_ACCESS_KEY"
             [__S3_SECRET_KEY__]="$S3_SECRET_KEY"
             [__S3_BUCKET__]="$S3_BUCKET"
-            [__S3_REGION__]="$S3_REGION"
+            [__RUSTFS_PUBLIC_ENDPOINT__]="$RUSTFS_PUBLIC_ENDPOINT"
             [__NEXT_PUBLIC_CALENDLY_URL__]="$NEXT_PUBLIC_CALENDLY_URL"
             [__INACTIVITY_TIMEOUT_MS__]="$INACTIVITY_TIMEOUT_MS"
-            [__MONGONAUT_AUTH_SECRET__]="$MONGONAUT_AUTH_SECRET"
           )
 
           replace_placeholders() {
@@ -430,11 +485,55 @@ jobs:
             replace_placeholders "$f"
           done
 
+          echo "✅ Rollback compose + env materialized"
+
+      - name: 🔑 Setup SSH
+        env:
+          SSH_PRIVATE_KEY: ${{ secrets.SSH_PRIVATE_KEY }}
+          TARGET_SERVER_HOST: ${{ secrets.TARGET_SERVER_HOST }}
+          TARGET_SERVER_PORT: ${{ vars.TARGET_SERVER_PORT }}
+          DEPLOY_PATH: ${{ vars.DEPLOY_PATH }}
+        run: |
+          set -euo pipefail
+          mkdir -p ~/.ssh
+          printf '%s\n' "$SSH_PRIVATE_KEY" > ~/.ssh/deploy_key
+          chmod 600 ~/.ssh/deploy_key
+
+          HOST="$TARGET_SERVER_HOST"
+          PORT="${TARGET_SERVER_PORT:-}"
+          if [ -z "$PORT" ]; then
+            if [[ "$HOST" == *:* ]]; then PORT="${HOST##*:}"; HOST="${HOST%%:*}"; else PORT=22; fi
+          fi
+          ssh-keyscan -p "$PORT" -H "$HOST" >> ~/.ssh/known_hosts 2>/dev/null || true
+
+          {
+            echo "SSH_HOST=$HOST"
+            echo "SSH_PORT=$PORT"
+            echo "SSH_USER=${{ secrets.TARGET_SERVER_USER }}"
+            echo "DEPLOY_PATH=${DEPLOY_PATH:-/opt/portfolio}"
+          } >> "$GITHUB_ENV"
+
+      - name: 📤 Upload rollback compose + env
+        run: |
+          ssh -i ~/.ssh/deploy_key -p "$SSH_PORT" -o StrictHostKeyChecking=yes "$SSH_USER@$SSH_HOST" \
+            "mkdir -p '$DEPLOY_PATH'"
+          scp -i ~/.ssh/deploy_key -P "$SSH_PORT" -o StrictHostKeyChecking=yes \
+            docker-compose.yml .env "$SSH_USER@$SSH_HOST:$DEPLOY_PATH/"
+
+      - name: 🔄 Rollback web on target
+        env:
+          PREV_IMAGE: ${{ needs.deploy.outputs.prev_image }}
+          WEB_PORT: ${{ vars.WEB_PORT }}
+        run: |
+          set -euo pipefail
+          PORT="${WEB_PORT:-3100}"
           echo "⚠️ Rolling back web to $PREV_IMAGE"
-          docker compose up -d web
+          ssh -i ~/.ssh/deploy_key -p "$SSH_PORT" -o StrictHostKeyChecking=yes "$SSH_USER@$SSH_HOST" \
+            "cd '$DEPLOY_PATH' && docker compose up -d web"
 
           for i in $(seq 1 20); do
-            if curl -fsS --connect-timeout 5 "http://localhost:$WEB_PORT/" > /dev/null 2>&1; then
+            if ssh -i ~/.ssh/deploy_key -p "$SSH_PORT" -o StrictHostKeyChecking=yes "$SSH_USER@$SSH_HOST" \
+              "curl -fsS --connect-timeout 5 http://localhost:$PORT/ > /dev/null 2>&1"; then
               echo "✅ Rollback healthy"
               exit 0
             fi

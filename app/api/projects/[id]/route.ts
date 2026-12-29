@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
-import connectDB from '@/lib/db';
+import connectDB, { isUuid } from '@/lib/db';
 import { Project } from '@/lib/models';
 import { getSession } from '@/lib/auth';
 import { deleteObject, isRustFSConfigured } from '@/lib/rustfs';
@@ -14,11 +14,13 @@ export async function PUT(req: NextRequest, { params }: Params) {
   if (!session) return NextResponse.json({ error: 'Unauthorized.' }, { status: 401 });
 
   try {
-    await connectDB();
+    const dataSource = await connectDB();
+    const projectRepo = dataSource.getRepository(Project);
     const { id } = await params;
+    if (!isUuid(id)) return NextResponse.json({ error: 'Project not found.' }, { status: 404 });
     const body = await req.json();
 
-    const allowed: Record<string, unknown> = {};
+    const allowed: Partial<Project> = {};
     for (const key of [
       'title',
       'year',
@@ -34,15 +36,16 @@ export async function PUT(req: NextRequest, { params }: Params) {
       'price',
       'order',
       'codeKey',
-    ]) {
-      if (body[key] !== undefined) allowed[key] = body[key];
+    ] as const) {
+      if (body[key] !== undefined) (allowed as Record<string, unknown>)[key] = body[key];
     }
     if (body.price !== undefined) allowed.price = Number(body.price) || 0;
     if (body.order !== undefined) allowed.order = Number(body.order) || 0;
 
-    const project = await Project.findByIdAndUpdate(id, { $set: allowed }, { new: true });
+    const project = await projectRepo.findOne({ where: { _id: id } });
     if (!project) return NextResponse.json({ error: 'Project not found.' }, { status: 404 });
-    return NextResponse.json({ ok: true, project });
+    const updated = await projectRepo.save(projectRepo.merge(project, allowed));
+    return NextResponse.json({ ok: true, project: updated });
   } catch (e) {
     console.error('Project update error:', e);
     return NextResponse.json({ error: 'Failed to update project.' }, { status: 500 });
@@ -58,9 +61,11 @@ export async function DELETE(_req: NextRequest, { params }: Params) {
   if (!session) return NextResponse.json({ error: 'Unauthorized.' }, { status: 401 });
 
   try {
-    await connectDB();
+    const dataSource = await connectDB();
+    const projectRepo = dataSource.getRepository(Project);
     const { id } = await params;
-    const project = await Project.findByIdAndDelete(id);
+    if (!isUuid(id)) return NextResponse.json({ error: 'Project not found.' }, { status: 404 });
+    const project = await projectRepo.findOne({ where: { _id: id } });
     if (!project) return NextResponse.json({ error: 'Project not found.' }, { status: 404 });
 
     // Clean up the stored zip in RustFS if one exists
@@ -72,6 +77,7 @@ export async function DELETE(_req: NextRequest, { params }: Params) {
       }
     }
 
+    await projectRepo.remove(project);
     return NextResponse.json({ ok: true });
   } catch (e) {
     console.error('Project delete error:', e);

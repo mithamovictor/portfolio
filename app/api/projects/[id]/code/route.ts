@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
-import connectDB from '@/lib/db';
+import connectDB, { isUuid } from '@/lib/db';
 import { Project } from '@/lib/models';
 import { getSession } from '@/lib/auth';
 import { putObject, isRustFSConfigured, deleteObject } from '@/lib/rustfs';
@@ -26,9 +26,11 @@ export async function POST(req: NextRequest, { params }: Params) {
   }
 
   try {
-    await connectDB();
+    const dataSource = await connectDB();
+    const projectRepo = dataSource.getRepository(Project);
     const { id } = await params;
-    const project = await Project.findById(id);
+    if (!isUuid(id)) return NextResponse.json({ error: 'Project not found.' }, { status: 404 });
+    const project = await projectRepo.findOne({ where: { _id: id } });
     if (!project) return NextResponse.json({ error: 'Project not found.' }, { status: 404 });
 
     const formData = await req.formData();
@@ -58,7 +60,7 @@ export async function POST(req: NextRequest, { params }: Params) {
 
     project.codeKey = key;
     project.downloadable = true;
-    await project.save();
+    await projectRepo.save(project);
 
     return NextResponse.json({ ok: true, codeKey: key });
   } catch (e) {
@@ -75,16 +77,18 @@ export async function DELETE(_req: NextRequest, { params }: Params) {
   if (!session) return NextResponse.json({ error: 'Unauthorized.' }, { status: 401 });
 
   try {
-    await connectDB();
+    const dataSource = await connectDB();
+    const projectRepo = dataSource.getRepository(Project);
     const { id } = await params;
-    const project = await Project.findById(id);
+    if (!isUuid(id)) return NextResponse.json({ error: 'Project not found.' }, { status: 404 });
+    const project = await projectRepo.findOne({ where: { _id: id } });
     if (!project) return NextResponse.json({ error: 'Project not found.' }, { status: 404 });
 
     if (project.codeKey && isRustFSConfigured()) {
       await deleteObject(project.codeKey).catch(() => {});
     }
     project.codeKey = null;
-    await project.save();
+    await projectRepo.save(project);
 
     return NextResponse.json({ ok: true });
   } catch (e) {

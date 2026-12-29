@@ -1,7 +1,7 @@
 import cron from 'node-cron';
 import { syncBlogPosts } from '@/lib/blog';
 import connectDB from '@/lib/db';
-import { BlogPost, seedIfEmpty } from '@/lib/models';
+import { BlogPost } from '@/lib/models';
 
 /**
  * Daily blog sync scheduler — runs inside the Next.js server process via
@@ -9,7 +9,7 @@ import { BlogPost, seedIfEmpty } from '@/lib/models';
  *
  * Schedule: 02:00 GMT (= 02:00 UTC) every day. node-cron evaluates the
  * cron expression in the given IANA timezone; 'UTC' is GMT.
- * Each run wipes the `blogposts` collection and reinserts fresh articles
+ * Each run wipes the `blog_posts` table and reinserts fresh articles
  * fetched from the dev.to API.
  */
 
@@ -40,9 +40,8 @@ export function initBlogSyncScheduler() {
   // "No posts" until the first scheduled run.
   void (async () => {
     try {
-      await connectDB();
-      await seedIfEmpty();
-      if ((await BlogPost.countDocuments()) === 0) {
+      const dataSource = await connectDB();
+      if ((await dataSource.getRepository(BlogPost).count()) === 0) {
         const n = await syncBlogPosts();
         console.log(`[blog-sync] initial sync stored ${n} posts`);
       }

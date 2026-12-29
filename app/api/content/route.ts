@@ -1,17 +1,16 @@
 import { NextRequest, NextResponse } from 'next/server';
 import connectDB from '@/lib/db';
-import { SiteContent, seedIfEmpty } from '@/lib/models';
+import { SiteContent } from '@/lib/models';
 import { getSession } from '@/lib/auth';
 
 /**
- * GET /api/content — public. Returns the SiteContent document
+ * GET /api/content — public. Returns the SiteContent row
  * (hero copy, socials, stats, services, Calendly URL).
  */
 export async function GET() {
   try {
-    await connectDB();
-    await seedIfEmpty();
-    const content = await SiteContent.findOne({ key: 'main' }).lean();
+    const dataSource = await connectDB();
+    const content = await dataSource.getRepository(SiteContent).findOne({ where: { key: 'main' } });
     return NextResponse.json({ content });
   } catch (e) {
     console.error('Content GET error:', e);
@@ -20,7 +19,7 @@ export async function GET() {
 }
 
 /**
- * PUT /api/content — admin only. Upserts the SiteContent document.
+ * PUT /api/content — admin only. Upserts the SiteContent row.
  * Only whitelisted fields may be updated.
  */
 export async function PUT(req: NextRequest) {
@@ -28,13 +27,13 @@ export async function PUT(req: NextRequest) {
   if (!session) return NextResponse.json({ error: 'Unauthorized.' }, { status: 401 });
 
   try {
-    await connectDB();
-    await seedIfEmpty();
+    const dataSource = await connectDB();
+    const contentRepo = dataSource.getRepository(SiteContent);
 
     const body = await req.json();
 
     // Whitelist editable fields — never trust arbitrary keys from the client
-    const allowed: Record<string, unknown> = {};
+    const allowed: Partial<SiteContent> = {};
     for (const key of [
       'heroTitle',
       'heroSubtitle',
@@ -47,15 +46,14 @@ export async function PUT(req: NextRequest) {
       'calendlyUrl',
       'stats',
       'services',
-    ]) {
+    ] as const) {
       if (body[key] !== undefined) allowed[key] = body[key];
     }
 
-    const doc = await SiteContent.findOneAndUpdate(
-      { key: 'main' },
-      { $set: allowed },
-      { upsert: true, new: true },
-    ).lean();
+    const existing = await contentRepo.findOne({ where: { key: 'main' } });
+    const doc = existing
+      ? await contentRepo.save(contentRepo.merge(existing, allowed))
+      : await contentRepo.save(contentRepo.create({ key: 'main', ...allowed }));
 
     return NextResponse.json({ ok: true, content: doc });
   } catch (e) {

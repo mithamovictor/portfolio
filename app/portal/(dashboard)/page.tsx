@@ -12,29 +12,34 @@ import DownloadIcon from '@mui/icons-material/Download';
 import PaidIcon from '@mui/icons-material/Paid';
 import connectDB from '@/lib/db';
 import { Project, ContactMessage, Purchase } from '@/lib/models';
-import { seedIfEmpty } from '@/lib/models';
 
 /**
- * Portal overview — dashboard counters pulled straight from MongoDB.
+ * Portal overview — dashboard counters pulled straight from Postgres.
  */
 const PortalHome: FC = async () => {
   let stats = { projects: 0, messages: 0, unread: 0, purchases: 0, revenue: 0 };
   try {
-    await connectDB();
-    await seedIfEmpty();
-    const [projects, messages, unread, purchases, paidAgg] = await Promise.all([
-      Project.countDocuments(),
-      ContactMessage.countDocuments(),
-      ContactMessage.countDocuments({ read: false }),
-      Purchase.countDocuments({ status: 'paid' }),
-      Purchase.aggregate([{ $match: { status: 'paid' } }, { $group: { _id: null, total: { $sum: '$amount' } } }]),
+    const dataSource = await connectDB();
+    const projectRepo = dataSource.getRepository(Project);
+    const messageRepo = dataSource.getRepository(ContactMessage);
+    const purchaseRepo = dataSource.getRepository(Purchase);
+    const [projects, messages, unread, purchases, revenueRow] = await Promise.all([
+      projectRepo.count(),
+      messageRepo.count(),
+      messageRepo.count({ where: { read: false } }),
+      purchaseRepo.count({ where: { status: 'paid' } }),
+      purchaseRepo
+        .createQueryBuilder('purchase')
+        .select('COALESCE(SUM(purchase.amount), 0)', 'total')
+        .where('purchase.status = :status', { status: 'paid' })
+        .getRawOne<{ total: string | number }>(),
     ]);
     stats = {
       projects,
       messages,
       unread,
       purchases,
-      revenue: paidAgg[0]?.total ?? 0,
+      revenue: Number(revenueRow?.total ?? 0),
     };
   } catch (e) {
     console.error('Portal stats error:', e);

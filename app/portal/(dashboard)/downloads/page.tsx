@@ -27,14 +27,15 @@ const DownloadsPage: FC<{ searchParams: Promise<{ page?: string }> }> = async ({
   let purchases: IPurchase[] = [];
   let total = 0;
   try {
-    await connectDB();
+    const dataSource = await connectDB();
+    const purchaseRepo = dataSource.getRepository(Purchase);
     [purchases, total] = await Promise.all([
-      Purchase.find()
-        .sort({ createdAt: -1 })
-        .skip((page - 1) * PER_PAGE)
-        .limit(PER_PAGE)
-        .lean<IPurchase[]>(),
-      Purchase.countDocuments(),
+      purchaseRepo.find({
+        order: { createdAt: 'DESC' },
+        skip: (page - 1) * PER_PAGE,
+        take: PER_PAGE,
+      }),
+      purchaseRepo.count(),
     ]);
   } catch (e) {
     console.error('Downloads page error:', e);

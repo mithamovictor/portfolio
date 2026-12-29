@@ -6,7 +6,7 @@ import PostsList from '@/app/components/PostsList';
 import SectionHeading from '@/app/components/SectionHeading';
 import { getBlogPostsPage } from '@/lib/blog';
 
-// Dynamic — articles are served from the MongoDB blogposts cache (kept
+// Dynamic — articles are served from the Postgres blog_posts cache (kept
 // fresh by the daily dev.to sync), so render per request.
 export const dynamic = 'force-dynamic';
 

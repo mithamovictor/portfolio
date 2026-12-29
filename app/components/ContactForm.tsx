@@ -12,7 +12,7 @@ import SendIcon from '@mui/icons-material/Send';
 
 /**
  * Contact form — posts to /api/contact which stores the message in
- * MongoDB, emails the site owner, and sends an auto-reply containing
+ * Postgres, emails the site owner, and sends an auto-reply containing
  * a private link where the sender can continue the conversation
  * (two-way messaging).
  */

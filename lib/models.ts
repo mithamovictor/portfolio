@@ -1,30 +1,76 @@
-import mongoose, { Schema, models, model, Model } from 'mongoose';
+import { randomUUID } from 'crypto';
+import {
+  BeforeInsert,
+  Column,
+  CreateDateColumn,
+  Entity,
+  Index,
+  PrimaryColumn,
+  UpdateDateColumn,
+  ValueTransformer,
+} from 'typeorm';
+import type { DataSource } from 'typeorm';
+
+const numericTransformer: ValueTransformer = {
+  to: (value) => value,
+  from: (value) => (value === null || value === undefined ? value : Number(value)),
+};
 
 /* ---------------------------------- Users --------------------------------- */
 
+export type PurchaseStatus = 'pending' | 'paid' | 'failed';
+export type ReplyAuthor = 'admin' | 'client';
+
 export interface IUser {
-  _id?: mongoose.Types.ObjectId;
+  _id?: string;
   email: string;
   passwordHash: string;
   name: string;
   createdAt: Date;
+  updatedAt?: Date;
 }
 
-const userSchema = new Schema<IUser>(
-  {
-    email: { type: String, required: true, unique: true, lowercase: true, trim: true },
-    passwordHash: { type: String, required: true },
-    name: { type: String, default: 'Admin' },
-  },
-  { timestamps: true },
-);
+@Entity('users')
+export class User implements IUser {
+  @PrimaryColumn('uuid')
+  _id!: string;
 
-export const User: Model<IUser> = models.User || model<IUser>('User', userSchema);
+  @Column({ unique: true })
+  email!: string;
+
+  @Column()
+  passwordHash!: string;
+
+  @Column({ default: 'Admin' })
+  name!: string;
+
+  @CreateDateColumn()
+  createdAt!: Date;
+
+  @UpdateDateColumn()
+  updatedAt!: Date;
+
+  @BeforeInsert()
+  protected generateId() {
+    if (!this._id) this._id = randomUUID();
+  }
+}
 
 /* ------------------------------- Site content ------------------------------ */
 
+export interface SiteStat {
+  value: string;
+  label: string;
+}
+
+export interface SiteService {
+  title: string;
+  description: string;
+  icon: string;
+}
+
 export interface ISiteContent {
-  _id?: mongoose.Types.ObjectId;
+  _id?: string;
   key: string;
   heroTitle: string;
   heroSubtitle: string;
@@ -35,53 +81,69 @@ export interface ISiteContent {
   linkedin: string;
   twitter: string;
   calendlyUrl: string;
-  stats: { value: string; label: string }[];
-  services: { title: string; description: string; icon: string }[];
+  stats: SiteStat[];
+  services: SiteService[];
+  createdAt?: Date;
   updatedAt: Date;
 }
 
-const siteContentSchema = new Schema<ISiteContent>(
-  {
-    key: { type: String, required: true, unique: true, default: 'main' },
-    heroTitle: { type: String, default: 'Enterprise-grade Java backends, modern React frontends.' },
-    heroSubtitle: {
-      type: String,
-      default:
-        "Hi, I'm Victor Mithamo. I build reliable, scalable business applications with 9+ years of experience in regulated, high-security financial environments.",
-    },
-    about: { type: String, default: '' },
-    email: { type: String, default: 'hello@mithamo.cc' },
-    phone: { type: String, default: '0722402438' },
-    github: { type: String, default: 'https://github.com/mithamovictor' },
-    linkedin: { type: String, default: 'https://www.linkedin.com/in/mithamovictor/' },
-    twitter: { type: String, default: '' },
-    calendlyUrl: {
-      type: String,
-      default: process.env.NEXT_PUBLIC_CALENDLY_URL || 'https://calendly.com/hello-mithamo/30min',
-    },
-    stats: {
-      type: [{ value: String, label: String }],
-      default: [
-        { value: '50+', label: 'Projects Completed' },
-        { value: '30+', label: 'Happy Clients' },
-        { value: '9+', label: 'Years of Experience' },
-      ],
-    },
-    services: {
-      type: [{ title: String, description: String, icon: { type: String, default: 'code' } }],
-      default: [],
-    },
-  },
-  { timestamps: true },
-);
+@Entity('site_contents')
+export class SiteContent implements ISiteContent {
+  @PrimaryColumn('uuid')
+  _id!: string;
 
-export const SiteContent: Model<ISiteContent> =
-  models.SiteContent || model<ISiteContent>('SiteContent', siteContentSchema);
+  @Column({ unique: true, default: 'main' })
+  key!: string;
+
+  @Column({ default: '' })
+  heroTitle!: string;
+
+  @Column({ type: 'text', default: '' })
+  heroSubtitle!: string;
+
+  @Column({ type: 'text', default: '' })
+  about!: string;
+
+  @Column({ default: '' })
+  email!: string;
+
+  @Column({ default: '' })
+  phone!: string;
+
+  @Column({ default: '' })
+  github!: string;
+
+  @Column({ default: '' })
+  linkedin!: string;
+
+  @Column({ default: '' })
+  twitter!: string;
+
+  @Column({ default: '' })
+  calendlyUrl!: string;
+
+  @Column({ type: 'jsonb', default: '[]' })
+  stats!: SiteStat[];
+
+  @Column({ type: 'jsonb', default: '[]' })
+  services!: SiteService[];
+
+  @CreateDateColumn()
+  createdAt!: Date;
+
+  @UpdateDateColumn()
+  updatedAt!: Date;
+
+  @BeforeInsert()
+  protected generateId() {
+    if (!this._id) this._id = randomUUID();
+  }
+}
 
 /* --------------------------------- Projects -------------------------------- */
 
 export interface IProject {
-  _id?: mongoose.Types.ObjectId;
+  _id?: string;
   title: string;
   year: string;
   image: string;
@@ -96,40 +158,80 @@ export interface IProject {
   price: number; // 0 = free, >0 = monetized (USD)
   codeKey: string | null; // RustFS object key for zip
   order: number;
+  createdAt?: Date;
+  updatedAt?: Date;
 }
 
-const projectSchema = new Schema<IProject>(
-  {
-    title: { type: String, required: true },
-    year: { type: String, default: '' },
-    image: { type: String, default: '' },
-    problem: { type: String, default: '' },
-    solution: { type: String, default: '' },
-    stack: { type: String, default: '' },
-    outcome: { type: String, default: '' },
-    link: { type: String, default: '#' },
-    featured: { type: Boolean, default: true },
-    downloadable: { type: Boolean, default: false },
-    visible: { type: Boolean, default: true },
-    price: { type: Number, default: 0 },
-    codeKey: { type: String, default: null },
-    order: { type: Number, default: 0 },
-  },
-  { timestamps: true },
-);
+@Entity('projects')
+export class Project implements IProject {
+  @PrimaryColumn('uuid')
+  _id!: string;
 
-export const Project: Model<IProject> = models.Project || model<IProject>('Project', projectSchema);
+  @Column()
+  title!: string;
+
+  @Column({ default: '' })
+  year!: string;
+
+  @Column({ default: '' })
+  image!: string;
+
+  @Column({ type: 'text', default: '' })
+  problem!: string;
+
+  @Column({ type: 'text', default: '' })
+  solution!: string;
+
+  @Column({ type: 'text', default: '' })
+  stack!: string;
+
+  @Column({ type: 'text', default: '' })
+  outcome!: string;
+
+  @Column({ default: '#' })
+  link!: string;
+
+  @Column({ default: true })
+  featured!: boolean;
+
+  @Column({ default: false })
+  downloadable!: boolean;
+
+  @Column({ default: true })
+  visible!: boolean;
+
+  @Column({ type: 'numeric', precision: 12, scale: 2, default: 0, transformer: numericTransformer })
+  price!: number;
+
+  @Column({ type: 'varchar', nullable: true })
+  codeKey!: string | null;
+
+  @Index()
+  @Column({ type: 'int', default: 0 })
+  order!: number;
+
+  @CreateDateColumn()
+  createdAt!: Date;
+
+  @UpdateDateColumn()
+  updatedAt!: Date;
+
+  @BeforeInsert()
+  protected generateId() {
+    if (!this._id) this._id = randomUUID();
+  }
+}
 
 /* ------------------------------ Contact messages ---------------------------- */
 
 export interface IMessageReply {
-  from: 'admin' | 'client';
+  from: ReplyAuthor;
   body: string;
-  createdAt: Date;
+  createdAt: Date | string;
 }
 
 export interface IContactMessage {
-  _id?: mongoose.Types.ObjectId;
+  _id?: string;
   firstName: string;
   lastName: string;
   email: string;
@@ -138,69 +240,119 @@ export interface IContactMessage {
   replies: IMessageReply[];
   read: boolean;
   createdAt: Date;
+  updatedAt?: Date;
 }
 
-const contactMessageSchema = new Schema<IContactMessage>(
-  {
-    firstName: { type: String, required: true },
-    lastName: { type: String, required: true },
-    email: { type: String, required: true },
-    message: { type: String, required: true },
-    token: { type: String, required: true, unique: true },
-    replies: {
-      type: [
-        {
-          from: { type: String, enum: ['admin', 'client'] },
-          body: { type: String },
-          createdAt: { type: Date, default: Date.now },
-        },
-      ],
-      default: [],
-    },
-    read: { type: Boolean, default: false },
-  },
-  { timestamps: true },
-);
+@Entity('contact_messages')
+export class ContactMessage implements IContactMessage {
+  @PrimaryColumn('uuid')
+  _id!: string;
 
-export const ContactMessage: Model<IContactMessage> =
-  models.ContactMessage || model<IContactMessage>('ContactMessage', contactMessageSchema);
+  @Column()
+  firstName!: string;
+
+  @Column()
+  lastName!: string;
+
+  @Column()
+  email!: string;
+
+  @Column({ type: 'text' })
+  message!: string;
+
+  @Column({ unique: true })
+  token!: string;
+
+  @Column({ type: 'jsonb', default: '[]' })
+  replies!: IMessageReply[];
+
+  @Index()
+  @Column({ default: false })
+  read!: boolean;
+
+  @CreateDateColumn()
+  createdAt!: Date;
+
+  @UpdateDateColumn()
+  updatedAt!: Date;
+
+  @BeforeInsert()
+  protected generateId() {
+    if (!this._id) this._id = randomUUID();
+  }
+}
 
 /* --------------------------------- Purchases -------------------------------- */
 
 export interface IPurchase {
-  _id?: mongoose.Types.ObjectId;
-  projectId: mongoose.Types.ObjectId;
+  _id?: string;
+  projectId: string;
   projectTitle: string;
   email: string;
   amount: number;
   currency: string;
   paystackReference: string;
-  status: 'pending' | 'paid' | 'failed';
+  status: PurchaseStatus;
   downloadCode: string | null; // unique proof-of-purchase code
   downloadToken: string | null; // one-time download token
   downloadTokenUsed: boolean;
   downloadTokenUsedAt: Date | null;
   createdAt: Date;
+  updatedAt?: Date;
 }
 
-const purchaseSchema = new Schema<IPurchase>(
-  {
-    projectId: { type: Schema.Types.ObjectId, ref: 'Project', required: true },
-    projectTitle: { type: String, required: true },
-    email: { type: String, required: true, lowercase: true, trim: true },
-    amount: { type: Number, required: true },
-    currency: { type: String, default: 'USD' },
-    paystackReference: { type: String, required: true, unique: true },
-    status: { type: String, enum: ['pending', 'paid', 'failed'], default: 'pending' },
-    downloadCode: { type: String, default: null },
-    downloadToken: { type: String, default: null },
-    downloadTokenUsed: { type: Boolean, default: false },
-    downloadTokenUsedAt: { type: Date, default: null },
-  },
-  { timestamps: true },
-);
+@Entity('purchases')
+export class Purchase implements IPurchase {
+  @PrimaryColumn('uuid')
+  _id!: string;
 
-export const Purchase: Model<IPurchase> = models.Purchase || model<IPurchase>('Purchase', purchaseSchema);
+  @Index()
+  @Column({ type: 'uuid' })
+  projectId!: string;
+
+  @Column()
+  projectTitle!: string;
+
+  @Column()
+  email!: string;
+
+  @Column({ type: 'numeric', precision: 12, scale: 2, transformer: numericTransformer })
+  amount!: number;
+
+  @Column({ default: 'USD' })
+  currency!: string;
+
+  @Column({ unique: true })
+  paystackReference!: string;
+
+  @Index()
+  @Column({ type: 'varchar', default: 'pending' })
+  status!: PurchaseStatus;
+
+  @Column({ type: 'varchar', nullable: true })
+  downloadCode!: string | null;
+
+  @Index()
+  @Column({ type: 'varchar', nullable: true })
+  downloadToken!: string | null;
+
+  @Column({ default: false })
+  downloadTokenUsed!: boolean;
+
+  @Column({ type: 'timestamp', nullable: true })
+  downloadTokenUsedAt!: Date | null;
+
+  @CreateDateColumn()
+  createdAt!: Date;
+
+  @UpdateDateColumn()
+  updatedAt!: Date;
+
+  @BeforeInsert()
+  protected generateId() {
+    if (!this._id) this._id = randomUUID();
+  }
+}
 
 /* --------------------------------- Cart orders ------------------------------ */
 
@@ -211,44 +363,58 @@ export const Purchase: Model<IPurchase> = models.Purchase || model<IPurchase>('P
  * existing /api/download/[token] and reissue flows work unchanged.
  */
 export interface ICartOrderItem {
-  projectId: mongoose.Types.ObjectId;
+  projectId: string;
   projectTitle: string;
   amount: number; // USD
 }
 
 export interface ICartOrder {
-  _id?: mongoose.Types.ObjectId;
+  _id?: string;
   email: string;
   items: ICartOrderItem[];
   total: number; // USD
   currency: string;
   paystackReference: string;
-  status: 'pending' | 'paid' | 'failed';
+  status: PurchaseStatus;
   createdAt: Date;
+  updatedAt?: Date;
 }
 
-const cartOrderSchema = new Schema<ICartOrder>(
-  {
-    email: { type: String, required: true, lowercase: true, trim: true },
-    items: {
-      type: [
-        {
-          projectId: { type: Schema.Types.ObjectId, ref: 'Project', required: true },
-          projectTitle: { type: String, required: true },
-          amount: { type: Number, required: true },
-        },
-      ],
-      default: [],
-    },
-    total: { type: Number, required: true },
-    currency: { type: String, default: 'USD' },
-    paystackReference: { type: String, required: true, unique: true },
-    status: { type: String, enum: ['pending', 'paid', 'failed'], default: 'pending' },
-  },
-  { timestamps: true },
-);
+@Entity('cart_orders')
+export class CartOrder implements ICartOrder {
+  @PrimaryColumn('uuid')
+  _id!: string;
 
-export const CartOrder: Model<ICartOrder> = models.CartOrder || model<ICartOrder>('CartOrder', cartOrderSchema);
+  @Column()
+  email!: string;
+
+  @Column({ type: 'jsonb', default: '[]' })
+  items!: ICartOrderItem[];
+
+  @Column({ type: 'numeric', precision: 12, scale: 2, transformer: numericTransformer })
+  total!: number;
+
+  @Column({ default: 'USD' })
+  currency!: string;
+
+  @Column({ unique: true })
+  paystackReference!: string;
+
+  @Index()
+  @Column({ type: 'varchar', default: 'pending' })
+  status!: PurchaseStatus;
+
+  @CreateDateColumn()
+  createdAt!: Date;
+
+  @UpdateDateColumn()
+  updatedAt!: Date;
+
+  @BeforeInsert()
+  protected generateId() {
+    if (!this._id) this._id = randomUUID();
+  }
+}
 
 /* ------------------------------ Blog post cache ---------------------------- */
 
@@ -260,35 +426,53 @@ export const CartOrder: Model<ICartOrder> = models.CartOrder || model<ICartOrder
  * the collection is wiped and repopulated on each sync.
  */
 export interface IBlogPost {
-  _id?: mongoose.Types.ObjectId;
+  _id?: string;
   devToId: number;
   article: unknown;
   publishedAt: Date;
   syncedAt: Date;
+  createdAt?: Date;
+  updatedAt?: Date;
 }
 
-const blogPostSchema = new Schema<IBlogPost>(
-  {
-    devToId: { type: Number, required: true, unique: true },
-    article: { type: Schema.Types.Mixed, required: true },
-    publishedAt: { type: Date, required: true },
-    syncedAt: { type: Date, default: Date.now },
-  },
-  { timestamps: true },
-);
+@Entity('blog_posts')
+export class BlogPost implements IBlogPost {
+  @PrimaryColumn('uuid')
+  _id!: string;
 
-blogPostSchema.index({ publishedAt: -1 });
+  @Column({ type: 'int', unique: true })
+  devToId!: number;
 
-export const BlogPost: Model<IBlogPost> = models.BlogPost || model<IBlogPost>('BlogPost', blogPostSchema);
+  @Column({ type: 'jsonb' })
+  article!: unknown;
+
+  @Index()
+  @Column({ type: 'timestamp' })
+  publishedAt!: Date;
+
+  @Column({ type: 'timestamp' })
+  syncedAt!: Date;
+
+  @CreateDateColumn()
+  createdAt!: Date;
+
+  @UpdateDateColumn()
+  updatedAt!: Date;
+
+  @BeforeInsert()
+  protected generateId() {
+    if (!this._id) this._id = randomUUID();
+  }
+}
 
 /* ---------------------------------- Helpers --------------------------------- */
 
 /**
- * Canonical first-run site content. Seeded into MongoDB by seedIfEmpty()
+ * Canonical first-run site content. Seeded into Postgres by seedIfEmpty()
  * on first startup — the portal can then edit every field. Kept here (not in
  * content.ts) so the seed and the offline fallback share one source of truth.
  */
-export const DEFAULT_SITE_CONTENT: Omit<ISiteContent, '_id' | 'updatedAt'> = {
+export const DEFAULT_SITE_CONTENT: Omit<ISiteContent, '_id' | 'createdAt' | 'updatedAt'> = {
   key: 'main',
   heroTitle: 'Enterprise-grade Java backends, modern React frontends.',
   heroSubtitle:
@@ -342,23 +526,29 @@ export const DEFAULT_SITE_CONTENT: Omit<ISiteContent, '_id' | 'updatedAt'> = {
   ],
 };
 
-export async function seedIfEmpty() {
+export async function seedIfEmpty(dataSource: DataSource) {
+  const userRepo = dataSource.getRepository(User);
+  const projectRepo = dataSource.getRepository(Project);
+  const siteRepo = dataSource.getRepository(SiteContent);
+
   // Seed the default admin user exactly once — credentials come from
   // ADMIN_EMAIL / ADMIN_PASSWORD in .env. No-op when any user exists.
-  if ((await User.countDocuments()) === 0) {
+  if ((await userRepo.count()) === 0) {
     const email = process.env.ADMIN_EMAIL;
     const password = process.env.ADMIN_PASSWORD;
     if (email && password) {
       const bcrypt = (await import('bcryptjs')).default;
-      await User.create({
-        email: email.toLowerCase(),
-        name: 'Admin',
-        passwordHash: await bcrypt.hash(password, 10),
-      });
+      await userRepo.save(
+        userRepo.create({
+          email: email.toLowerCase(),
+          name: 'Admin',
+          passwordHash: await bcrypt.hash(password, 10),
+        }),
+      );
     }
   }
 
-  // Projects are upserted by title below — this runs on every call so new
+  // Projects are inserted by title below — this runs on every boot so new
   // entries in `defaults` are added to existing databases automatically.
   {
     const defaults: Partial<IProject>[] = [
@@ -557,20 +747,30 @@ export async function seedIfEmpty() {
         order: 16,
       },
     ];
-    // Upsert-by-title: insert only projects missing from the collection so
-    // existing databases pick up the recovered projects on next request.
-    const existing = await Project.find({}, { title: 1 }).lean<{ title: string }[]>();
+    // Insert only projects missing from the table so existing databases
+    // pick up the recovered projects on next boot.
+    const existing = await projectRepo.find({ select: { title: true } });
     const existingTitles = new Set(existing.map((p) => p.title));
     const missing = defaults.filter((d) => !existingTitles.has(d.title as string));
     if (missing.length > 0) {
-      await Project.insertMany(missing);
+      await projectRepo.save(
+        projectRepo.create(
+          missing.map((project) => ({
+            featured: true,
+            downloadable: false,
+            visible: true,
+            price: 0,
+            codeKey: null,
+            ...project,
+          })),
+        ),
+      );
     }
   }
 
-  const contentCount = await SiteContent.countDocuments({ key: 'main' });
-  if (contentCount === 0) {
-    // Insert the full default document — schema defaults cover scalars but the
+  if ((await siteRepo.count({ where: { key: 'main' } })) === 0) {
+    // Insert the full default document — column defaults cover scalars but the
     // services array and stats must come from DEFAULT_SITE_CONTENT.
-    await SiteContent.create(DEFAULT_SITE_CONTENT);
+    await siteRepo.save(siteRepo.create(DEFAULT_SITE_CONTENT));
   }
 }

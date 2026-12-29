@@ -14,12 +14,13 @@ type Params = { params: Promise<{ token: string }> };
  */
 export async function POST(req: NextRequest, { params }: Params) {
   try {
-    await connectDB();
+    const dataSource = await connectDB();
+    const messageRepo = dataSource.getRepository(ContactMessage);
     const { token } = await params;
     if (!/^[a-f0-9]{48}$/.test(token)) {
       return NextResponse.json({ error: 'Invalid thread.' }, { status: 404 });
     }
-    const msg = await ContactMessage.findOne({ token });
+    const msg = await messageRepo.findOne({ where: { token } });
     if (!msg) return NextResponse.json({ error: 'Thread not found.' }, { status: 404 });
 
     const { body } = await req.json();
@@ -31,13 +32,18 @@ export async function POST(req: NextRequest, { params }: Params) {
     const from = session ? 'admin' : 'client';
 
     msg.replies.push({ from, body: reply, createdAt: new Date() });
-    await msg.save();
+    await messageRepo.save(msg);
 
     const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || 'http://localhost:3000';
     const threadUrl = `${siteUrl}/message/${token}`;
     const ownerEmail = process.env.PORTFOLIO_OWNER_EMAIL || process.env.BREVO_FROM_EMAIL || 'hello@mithamo.cc';
     const esc = (s: string) =>
-      s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+      s
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
 
     if (isEmailConfigured()) {
       if (from === 'client') {

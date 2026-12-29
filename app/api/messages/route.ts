@@ -11,11 +11,11 @@ export async function GET() {
   if (!session) return NextResponse.json({ error: 'Unauthorized.' }, { status: 401 });
 
   try {
-    await connectDB();
-    const messages = await ContactMessage.find()
-      .sort({ createdAt: -1 })
-      .limit(200)
-      .lean();
+    const dataSource = await connectDB();
+    const messages = await dataSource.getRepository(ContactMessage).find({
+      order: { createdAt: 'DESC' },
+      take: 200,
+    });
     return NextResponse.json({ messages });
   } catch (e) {
     console.error('Messages GET error:', e);

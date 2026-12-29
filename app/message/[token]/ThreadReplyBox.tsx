@@ -14,7 +14,7 @@ import { useRouter } from 'next/navigation';
 
 /**
  * Reply box on the public thread page. Posts to
- * /api/threads/[token]/reply — replies are stored in MongoDB and the
+ * /api/threads/[token]/reply — replies are stored in Postgres and the
  * other party is notified by email.
  */
 const ThreadReplyBox: FC<{ token: string }> = ({ token }) => {

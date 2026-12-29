@@ -1,9 +1,9 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { randomBytes } from 'crypto';
-import connectDB from '@/lib/db';
+import connectDB, { isUuid } from '@/lib/db';
 import { Project, CartOrder } from '@/lib/models';
 import { initializeTransaction, isPaystackConfigured, siteUrl } from '@/lib/paystack';
-import mongoose from 'mongoose';
+import { In } from 'typeorm';
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
@@ -38,14 +38,15 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: 'A valid email is required to receive your download links.' }, { status: 400 });
     }
 
-    // Dedupe ids and drop anything that isn't a valid ObjectId
-    const ids = [...new Set(projectIds.filter((id) => mongoose.isValidObjectId(id)))];
-    if (ids.length === 0) {
+    // Dedupe ids and require valid UUIDs
+    const ids = [...new Set(projectIds.map(String))];
+    if (ids.length === 0 || !ids.every(isUuid)) {
       return NextResponse.json({ error: 'Your cart is empty.' }, { status: 400 });
     }
 
-    await connectDB();
-    const projects = await Project.find({ _id: { $in: ids } });
+    const dataSource = await connectDB();
+    const projectRepo = dataSource.getRepository(Project);
+    const projects = await projectRepo.find({ where: { _id: In(ids) } });
     if (projects.length !== ids.length) {
       return NextResponse.json({ error: 'Some items in your cart no longer exist.' }, { status: 400 });
     }
@@ -60,21 +61,23 @@ export async function POST(req: NextRequest) {
     }
 
     const items = projects.map((p) => ({
-      projectId: p._id as mongoose.Types.ObjectId,
+      projectId: p._id,
       projectTitle: p.title,
       amount: p.price,
     }));
     const total = items.reduce((sum, i) => sum + i.amount, 0);
     const reference = `vm-cart-${randomBytes(8).toString('hex')}`;
 
-    await CartOrder.create({
-      email: cleanEmail,
-      items,
-      total,
-      currency: 'USD',
-      paystackReference: reference,
-      status: 'pending',
-    });
+    await dataSource.getRepository(CartOrder).save(
+      dataSource.getRepository(CartOrder).create({
+        email: cleanEmail,
+        items,
+        total,
+        currency: 'USD',
+        paystackReference: reference,
+        status: 'pending',
+      }),
+    );
 
     const callbackUrl = `${siteUrl()}/download?reference=${reference}`;
     const { authorizationUrl } = await initializeTransaction({

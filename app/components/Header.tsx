@@ -1,108 +1,123 @@
 'use client';
 
-import { FC, useState } from 'react';
+import { FC, useEffect, useState } from 'react';
 import NextLink from 'next/link';
+import { useRouter } from 'next/navigation';
 import AppBar from '@mui/material/AppBar';
 import Box from '@mui/material/Box';
 import Container from '@mui/material/Container';
+import Divider from '@mui/material/Divider';
 import Drawer from '@mui/material/Drawer';
 import IconButton from '@mui/material/IconButton';
-import Link from '@mui/material/Link';
 import Toolbar from '@mui/material/Toolbar';
-import Typography from '@mui/material/Typography';
 import MenuIcon from '@mui/icons-material/Menu';
 import CloseIcon from '@mui/icons-material/Close';
+import LightModeIcon from '@mui/icons-material/LightMode';
+import DarkModeIcon from '@mui/icons-material/DarkMode';
+import PersonIcon from '@mui/icons-material/Person';
+import LogoutIcon from '@mui/icons-material/Logout';
+import Image from 'next/image';
 import Navigation from '@/app/components/Navigation';
+import { useThemeMode } from '@/app/ThemeRegistry';
 
+/**
+ * Sticky top navigation bar. On mobile the links collapse into a
+ * right-side Drawer. Branding uses the "//" mono prefix for the
+ * developer-portfolio feel.
+ */
 const Header: FC = () => {
   const [isDrawerOpen, setIsDrawerOpen] = useState(false);
+  // Theme toggle — available site-wide including /portal
+  const { isDark, toggleMode } = useThemeMode();
+  const router = useRouter();
 
-  const toggleDrawer = (open: boolean) => (event: React.KeyboardEvent | React.MouseEvent) => {
-    if (
-      event.type === 'keydown' &&
-      ((event as React.KeyboardEvent).key === 'Tab' || (event as React.KeyboardEvent).key === 'Shift')
-    ) {
-      return;
-    }
-    setIsDrawerOpen(open);
+  // Portal session — fetched once on mount; controls profile/logout icons
+  const [sessionEmail, setSessionEmail] = useState<string | null>(null);
+  useEffect(() => {
+    fetch('/api/auth/session')
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => setSessionEmail(d?.email ?? null))
+      .catch(() => {});
+  }, []);
+
+  const logout = async () => {
+    await fetch('/api/auth/logout', { method: 'POST' });
+    setSessionEmail(null);
+    router.push('/portal/login');
+    router.refresh();
   };
 
-  return (
-    <AppBar
-      position="sticky"
-      elevation={0}
-      sx={{
-        bgcolor: 'rgba(22, 33, 62, 0.8)',
-        backdropFilter: 'blur(12px)',
-        borderBottom: '1px solid rgba(15, 52, 96, 0.3)',
-      }}
-    >
-      <Container maxWidth="lg">
-        <Toolbar
-          disableGutters
-          sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', py: 1.5 }}
-        >
-          <Link
-            component={NextLink}
-            href="/"
-            underline="none"
-            color="inherit"
-            sx={{ display: 'flex', alignItems: 'center', gap: 1 }}
-          >
-            <Typography
-              variant="h4"
-              sx={{
-                fontFamily: "'Tangerine', cursive",
-                fontWeight: 700,
-                color: 'primary.main',
-                fontSize: { xs: '2rem', sm: '2.5rem' },
-                textShadow: '2px 2px 4px rgba(0,0,0,0.3)',
-                letterSpacing: '1px',
-              }}
-            >
-              Mithamo Victor
-            </Typography>
-          </Link>
+  // Drawer close helper — also closes on Escape / backdrop click
+  const toggleDrawer = (open: boolean) => () => setIsDrawerOpen(open);
 
-          {/* Desktop Navigation */}
+  return (
+    <AppBar position="sticky" elevation={0}>
+      <Container maxWidth="lg">
+        <Toolbar disableGutters sx={{ display: 'flex', justifyContent: 'space-between', py: 1 }}>
+          {/* Brand — logo image links back to the homepage */}
+          <Box component={NextLink} href="/" sx={{ display: 'flex', alignItems: 'center', textDecoration: 'none' }}>
+            <Image
+              src="/images/logo/logo_flush.png"
+              alt="Victor Mithamo"
+              width={1344}
+              height={756}
+              priority
+              style={{ height: 46, width: 'auto', display: 'block' }}
+            />
+          </Box>
+
+          {/* Desktop nav — hidden on small screens */}
           <Box sx={{ display: { xs: 'none', md: 'block' } }}>
             <Navigation />
           </Box>
 
-          {/* Mobile Menu Button */}
+          {/* Logged-in portal controls — profile link + sign out.
+              Only rendered when a valid JWT session exists. */}
+          {sessionEmail && (
+            <>
+              <IconButton
+                component={NextLink}
+                href="/portal/profile"
+                aria-label="profile settings"
+                title={sessionEmail}
+                sx={{ color: 'text.primary' }}
+              >
+                <PersonIcon />
+              </IconButton>
+              <IconButton aria-label="sign out" onClick={logout} sx={{ color: 'text.primary' }}>
+                <LogoutIcon />
+              </IconButton>
+            </>
+          )}
+
+          {/* Theme toggle — swaps light/dark palette site-wide. */}
           <IconButton
-            color="inherit"
-            aria-label="open drawer"
-            edge="start"
-            onClick={toggleDrawer(true)}
-            sx={{ display: { md: 'none' }, ml: 2, bgcolor: 'rgba(148, 163, 184, 0.1)' }}
+            aria-label={isDark ? 'switch to light theme' : 'switch to dark theme'}
+            onClick={toggleMode}
+            sx={{ color: 'text.primary' }}
           >
-            <MenuIcon />
+            {isDark ? <LightModeIcon /> : <DarkModeIcon />}
           </IconButton>
 
-          {/* Mobile Drawer */}
-          <Drawer
-            anchor="right"
-            open={isDrawerOpen}
-            onClose={toggleDrawer(false)}
-            PaperProps={{
-              sx: {
-                width: 280,
-                bgcolor: 'background.default',
-                backgroundImage: 'none',
-                borderLeft: '1px solid rgba(255, 183, 3, 0.15)',
-              },
-            }}
-          >
-            <Box sx={{ display: 'flex', justifyContent: 'flex-end', p: 2 }}>
-              <IconButton onClick={toggleDrawer(false)} color="inherit">
-                <CloseIcon />
-              </IconButton>
-            </Box>
-            <Navigation direction="column" onLinkClick={() => setIsDrawerOpen(false)} />
-          </Drawer>
+          {/* Mobile hamburger */}
+          <IconButton aria-label="open menu" onClick={toggleDrawer(true)} sx={{ display: { md: 'none' } }}>
+            <MenuIcon />
+          </IconButton>
         </Toolbar>
       </Container>
+
+      {/* Mobile drawer */}
+      <Drawer anchor="right" open={isDrawerOpen} onClose={toggleDrawer(false)}>
+        <Box sx={{ width: 280 }} role="presentation">
+          <Box sx={{ display: 'flex', justifyContent: 'flex-end', p: 1 }}>
+            <IconButton onClick={toggleDrawer(false)} aria-label="close menu">
+              <CloseIcon />
+            </IconButton>
+          </Box>
+          <Divider />
+          <Navigation direction="column" onLinkClick={() => setIsDrawerOpen(false)} />
+        </Box>
+      </Drawer>
     </AppBar>
   );
 };

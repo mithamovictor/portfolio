@@ -1,83 +1,41 @@
-'use client';
-
-import { FC, useEffect, useState } from 'react';
+import { FC } from 'react';
 import Box from '@mui/material/Box';
-import Grid from '@mui/material/Grid';
-import CircularProgress from '@mui/material/CircularProgress';
+import Divider from '@mui/material/Divider';
 import Typography from '@mui/material/Typography';
 import PostItem from '@/app/components/PostItem';
-import { fetchPosts } from '@/app/actions/ContactFormAction';
+import Reveal from '@/app/components/Reveal';
+import { getBlogPosts } from '@/lib/blog';
+import { DevToArticle } from '@/lib/devto';
 
-export interface DevToUser {
-  name: string;
-  username: string;
-  twitter_username: string | null;
-  github_username: string | null;
-  user_id: number;
-  website_url: string | null;
-  profile_image: string;
-  profile_image_90: string;
-}
+/**
+ * Blog list — renders articles from the MongoDB `blogposts` cache
+ * (synced from dev.to daily at 02:00 GMT). Pass `posts` to render a
+ * pre-fetched page (used by /posts pagination); otherwise `limit`/`skip`
+ * are applied against the cache (homepage passes limit=4).
+ * Layout: vertical list of image-left/text-right rows.
+ */
+const PostsList: FC<{ limit?: number; skip?: number; posts?: DevToArticle[] }> = async ({ limit, skip, posts }) => {
+  const items = posts ?? (await getBlogPosts({ limit, skip }));
 
-export interface DevToArticle {
-  type_of: 'article';
-  id: number;
-  title: string;
-  description: string;
-  published: boolean;
-  published_at: string;
-  slug: string;
-  path: string;
-  url: string;
-  comments_count: number;
-  public_reactions_count: number;
-  page_views_count: number;
-  published_timestamp: string;
-  body_markdown: string;
-  positive_reactions_count: number;
-  social_image: string | null;
-  cover_image: string | null;
-  tag_list: string[];
-  canonical_url: string;
-  reading_time_minutes: number;
-  user: DevToUser;
-}
-
-const PostsList: FC<{ isHome: boolean }> = ({ isHome }) => {
-  const [postsList, setPostsList] = useState<DevToArticle[]>([]);
-  const [loading, setLoading] = useState(true);
-
-  useEffect(() => {
-    fetchPosts()
-      .then((allPosts) => {
-        const published = (allPosts ?? []).filter((p) => p.published);
-        setPostsList(isHome ? published.slice(0, 3) : published);
-      })
-      .catch(() => setPostsList([]))
-      .finally(() => setLoading(false));
-  }, [isHome]);
-
-  if (loading)
+  if (items.length === 0) {
     return (
-      <Box display="flex" justifyContent="center" py={6}>
-        <CircularProgress color="primary" />
-      </Box>
-    );
-  if (postsList.length === 0)
-    return (
-      <Typography textAlign="center" color="text.secondary" py={4}>
-        No posts available at the moment.
+      <Typography sx={{ textAlign: 'center', py: 4 }} color="text.secondary">
+        No posts available at the moment — check back soon.
       </Typography>
     );
+  }
 
   return (
-    <Grid container spacing={4}>
-      {postsList.map((post) => (
-        <Grid key={post.id} size={{ xs: 12, md: 6, lg: 4 }}>
-          <PostItem post={post} />
-        </Grid>
+    <Box sx={{ display: 'flex', flexDirection: 'column' }}>
+      {items.map((post, i) => (
+        <Reveal key={post.id} delay={Math.min(i, 8) * 80} animation="fadeIn">
+          {i > 0 && <Divider sx={{ my: 1 }} />}
+          <Box sx={{ py: { xs: 2.5, sm: 4 } }}>
+            <PostItem post={post} />
+          </Box>
+        </Reveal>
       ))}
-    </Grid>
+    </Box>
   );
 };
 

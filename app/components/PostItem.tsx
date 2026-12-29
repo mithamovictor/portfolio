@@ -1,148 +1,111 @@
 import { FC } from 'react';
-import Image from 'next/image';
 import Box from '@mui/material/Box';
+import Chip from '@mui/material/Chip';
 import Link from '@mui/material/Link';
-import Stack from '@mui/material/Stack';
 import Typography from '@mui/material/Typography';
 import ArrowForwardIcon from '@mui/icons-material/ArrowForward';
-import { DevToArticle } from '@/app/components/PostsList';
-import logo from '@/app/images/logo/vic_logo_4.png';
-import { surfaceElevated } from '@/app/constants';
+import Image from 'next/image';
+import { DevToArticle } from '@/lib/devto';
 
+/**
+ * Blog post list row — horizontal layout with the cover image on the left
+ * and text content on the right (stacks vertically on small screens).
+ * Clicking opens the article on dev.to (canonical source) in a new tab.
+ */
 const PostItem: FC<{ post: DevToArticle }> = ({ post }) => {
-  const date = new Date(post.published_at);
-  const day = date.getDate();
-  const month = date.toLocaleString('default', { month: 'short' }).toUpperCase();
+  const date = post.published_at
+    ? new Date(post.published_at).toLocaleDateString('en-KE', { year: 'numeric', month: 'short', day: 'numeric' })
+    : '';
+  const image = post.cover_image || post.social_image;
 
   return (
     <Box
+      component="article"
       sx={{
-        height: '100%',
         display: 'flex',
-        flexDirection: 'column',
-        bgcolor: 'background.paper',
-        borderRadius: 4,
-        overflow: 'hidden',
-        border: '1px solid rgba(15, 52, 96, 0.3)',
-        transition: 'all 0.3s ease',
-        '&:hover': {
-          transform: 'translateY(-8px)',
-          boxShadow: '0 20px 25px -5px rgba(0, 0, 0, 0.2)',
-          borderColor: 'rgba(255, 183, 3, 0.3)',
-          '& .post-image': {
-            transform: 'scale(1.1)',
-          },
-        },
+        flexDirection: { xs: 'column', sm: 'row' },
+        gap: { xs: 2, sm: 3 },
       }}
     >
-      <Box sx={{ position: 'relative', pt: '56.25%', overflow: 'hidden' }}>
-        {post.cover_image || post.social_image ? (
+      {/* Cover image — fixed width on desktop, full-width on mobile */}
+      <Box
+        sx={{
+          position: 'relative',
+          width: { xs: '100%', sm: 220 },
+          height: { xs: 180, sm: 150 },
+          flexShrink: 0,
+          borderRadius: 2,
+          overflow: 'hidden',
+          bgcolor: 'action.hover',
+          border: '1px solid',
+          borderColor: 'divider',
+        }}
+      >
+        {image ? (
+          // unoptimized: dev.to images are already CDN-resized, and the
+          // Next image optimizer rejects these remote URLs.
           <Image
-            src={post.cover_image || post.social_image || ''}
+            src={image}
             alt={post.title}
             fill
-            className="post-image"
+            sizes="220px"
+            loading="lazy"
             unoptimized
-            style={{
-              objectFit: 'cover',
-              transition: 'transform 0.5s ease',
-            }}
+            style={{ objectFit: 'cover' }}
           />
         ) : (
-          <Box
-            sx={{
-              position: 'absolute',
-              top: 0,
-              left: 0,
-              width: '100%',
-              height: '100%',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              bgcolor: surfaceElevated,
-            }}
-          >
-            <Image src={logo} alt="Default cover" width={60} height={60} style={{ opacity: 0.3 }} />
+          <Box sx={{ width: '100%', height: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+            <Typography variant="body2" color="text.disabled">
+              No image
+            </Typography>
           </Box>
         )}
       </Box>
 
-      <Box sx={{ p: 3, flexGrow: 1, display: 'flex', flexDirection: 'column' }}>
-        <Stack direction="row" spacing={1} mb={2}>
-          {post.tag_list.slice(0, 2).map((tag) => (
-            <Typography
-              key={tag}
-              variant="caption"
-              sx={{
-                color: 'primary.main',
-                textTransform: 'uppercase',
-              }}
-            >
-              #{tag}
-            </Typography>
+      {/* Text content */}
+      <Box sx={{ flex: 1, minWidth: 0 }}>
+        {/* Tag chips */}
+        <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 0.75, mb: 1.5 }}>
+          {post.tag_list?.slice(0, 3).map((tag) => (
+            <Chip key={tag} label={`#${tag}`} size="small" variant="outlined" sx={{ fontSize: '0.75rem' }} />
           ))}
-        </Stack>
+        </Box>
 
-        <Typography
-          variant="h6"
-          component="h3"
-          sx={{
-            fontWeight: 700,
-            lineHeight: 1.4,
-            mb: 2,
-            display: '-webkit-box',
-            WebkitLineClamp: 2,
-            WebkitBoxOrient: 'vertical',
-            overflow: 'hidden',
-          }}
-        >
-          {post.title}
+        <Typography variant="h6" sx={{ fontWeight: 700, mb: 1, lineHeight: 1.35 }}>
+          <Link href={post.url} target="_blank" rel="noopener noreferrer" underline="hover" color="text.primary">
+            {post.title}
+          </Link>
         </Typography>
 
         <Typography
           variant="body2"
           color="text.secondary"
           sx={{
+            lineHeight: 1.7,
             display: '-webkit-box',
-            WebkitLineClamp: 3,
+            WebkitLineClamp: 2,
             WebkitBoxOrient: 'vertical',
             overflow: 'hidden',
-            mb: 3,
-            lineHeight: 1.6,
+            mb: 1.5,
           }}
         >
           {post.description}
         </Typography>
 
-        <Box
-          sx={{
-            mt: 'auto',
-            pt: 2,
-            borderTop: '1px solid rgba(15, 52, 96, 0.3)',
-            display: 'flex',
-            justifyContent: 'space-between',
-            alignItems: 'center',
-          }}
-        >
-          <Typography variant="caption" sx={{ color: 'text.secondary', fontWeight: 600 }}>
-            {month} {day}, {date.getFullYear()}
+        {/* Footer: date + read time + reactions */}
+        <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+          <Typography variant="caption" color="text.secondary">
+            {date} · {post.reading_time_minutes} min read
           </Typography>
           <Link
             href={post.url}
             target="_blank"
             rel="noopener noreferrer"
-            sx={{
-              color: 'primary.main',
-              display: 'flex',
-              alignItems: 'center',
-              gap: 0.5,
-              fontWeight: 700,
-              fontSize: '0.875rem',
-              textDecoration: 'none',
-              '&:hover': { color: 'text.primary' },
-            }}
+            color="primary.main"
+            underline="hover"
+            sx={{ display: 'inline-flex', alignItems: 'center', gap: 0.5, fontWeight: 600, fontSize: '0.85rem' }}
           >
-            READ MORE <ArrowForwardIcon sx={{ fontSize: 16 }} />
+            Read <ArrowForwardIcon sx={{ fontSize: 14 }} />
           </Link>
         </Box>
       </Box>

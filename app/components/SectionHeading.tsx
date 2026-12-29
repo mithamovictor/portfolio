@@ -1,30 +1,31 @@
-import { FC, ReactNode } from 'react';
-import Stack from '@mui/material/Stack';
+import { FC } from 'react';
 import Typography from '@mui/material/Typography';
+import Stack from '@mui/material/Stack';
+import Reveal from '@/app/components/Reveal';
 
-const SectionHeading: FC<{ title: string; subtitle?: string; children?: ReactNode }> = ({
-  title,
-  subtitle,
-  children,
-}) => (
-  <Stack spacing={2} alignItems="flex-start" sx={{ mb: { xs: 6, sm: 8 } }}>
-    <Typography variant="overline" color="primary.main">
-      {title}
-    </Typography>
-    {subtitle && (
-      <Typography
-        variant="h2"
-        sx={{
-          maxWidth: 600,
-          fontSize: { xs: '2rem', sm: '2.5rem' },
-          letterSpacing: '-1px',
-        }}
-      >
-        {subtitle}
+/**
+ * Section header used across pages: a mono overline "// label",
+ * a bold title, and an optional subtitle — tamalsen.dev style.
+ * Reveals via scroll-triggered IntersectionObserver animation.
+ */
+const SectionHeading: FC<{ title: string; subtitle?: string; label?: string }> = ({ title, subtitle, label }) => (
+  <Reveal>
+    <Stack spacing={1.5} sx={{ mb: { xs: 4, md: 6 } }}>
+      {label && (
+        <Typography variant="overline" color="primary.main">
+          {'//'} {label}
+        </Typography>
+      )}
+      <Typography variant="h3" component="h2" sx={{ fontWeight: 800, letterSpacing: '-1px' }}>
+        {title}
       </Typography>
-    )}
-    {children}
-  </Stack>
+      {subtitle && (
+        <Typography color="text.secondary" sx={{ maxWidth: 640 }}>
+          {subtitle}
+        </Typography>
+      )}
+    </Stack>
+  </Reveal>
 );
 
 export default SectionHeading;

@@ -2,40 +2,97 @@ import { FC } from 'react';
 import Box from '@mui/material/Box';
 import Container from '@mui/material/Container';
 import Grid from '@mui/material/Grid';
+import Link from '@mui/material/Link';
 import Typography from '@mui/material/Typography';
-import BuyMeACoffeeButton from '@/app/components/BuyMeACoffeeButton';
+import Image from 'next/image';
+import GitHubIcon from '@mui/icons-material/GitHub';
+import LinkedInIcon from '@mui/icons-material/LinkedIn';
+import CoffeeIcon from '@mui/icons-material/Coffee';
 
+/**
+ * Site footer — branding, quick links and socials.
+ */
 const Footer: FC = () => {
   const year = new Date().getFullYear();
   return (
-    <Box component="footer" sx={{ borderTop: '1px solid rgba(15, 52, 96, 0.3)', bgcolor: '#16213e', py: 8 }}>
+    <Box component="footer" sx={{ borderTop: '1px solid', borderColor: 'divider', bgcolor: 'background.paper', py: 6 }}>
       <Container maxWidth="lg">
-        <Grid container spacing={4} alignItems="center">
-          <Grid size={{ xs: 12, md: 6 }}>
-            <Typography
-              variant="h4"
-              sx={{
-                fontFamily: "'Tangerine', cursive",
-                fontWeight: 700,
-                color: 'primary.main',
-                mb: 2,
-                fontSize: '2.5rem',
-                textShadow: '2px 2px 4px rgba(0,0,0,0.3)',
-                letterSpacing: '1px',
-              }}
-            >
-              Mithamo Victor
-            </Typography>
-            <Typography variant="body2" color="text.secondary" sx={{ maxWidth: 300, lineHeight: 1.7 }}>
-              Enterprise-grade Java backends, modern React frontends. Building reliable, scalable business applications.
+        <Grid container spacing={4} sx={{ alignItems: 'flex-start' }}>
+          <Grid size={{ xs: 12, md: 5 }}>
+            {/* Site logo — same asset as the header brand */}
+            <Image
+              src="/images/logo/logo_flush.png"
+              alt="Victor Mithamo"
+              width={1344}
+              height={756}
+              style={{ height: 41, width: 'auto', display: 'block', marginBottom: 12 }}
+            />
+            <Typography variant="body2" color="text.secondary" sx={{ maxWidth: 340, lineHeight: 1.7 }}>
+              Java backend engineer and full-stack developer. Building reliable, scalable business applications —
+              payments, microservices and modern web.
             </Typography>
           </Grid>
-          <Grid
-            size={{ xs: 12, md: 6 }}
-            sx={{ display: 'flex', flexDirection: 'column', alignItems: { xs: 'flex-start', md: 'flex-end' } }}
-          >
-            <BuyMeACoffeeButton />
-            <Typography variant="body2" color="text.secondary" sx={{ mt: 2 }}>
+          <Grid size={{ xs: 6, md: 3 }}>
+            <Typography variant="overline" color="text.secondary" sx={{ display: 'block', mb: 1.5 }}>
+              Explore
+            </Typography>
+            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
+              <Link href="/projects" underline="hover" color="text.primary">
+                Projects
+              </Link>
+              <Link href="/posts" underline="hover" color="text.primary">
+                Blog
+              </Link>
+              <Link href="/download" underline="hover" color="text.primary">
+                Code Downloads
+              </Link>
+              <Link href="/contact" underline="hover" color="text.primary">
+                Contact
+              </Link>
+              <Link href="/portal/login" underline="hover" color="text.primary">
+                Login
+              </Link>
+            </Box>
+          </Grid>
+          <Grid size={{ xs: 6, md: 4 }}>
+            <Typography variant="overline" color="text.secondary" sx={{ display: 'block', mb: 1.5 }}>
+              Connect
+            </Typography>
+            <Box sx={{ display: 'flex', gap: 1, mb: 2 }}>
+              <Link
+                href="https://github.com/mithamovictor"
+                target="_blank"
+                rel="noopener noreferrer"
+                aria-label="GitHub"
+                sx={{ color: 'text.primary', '&:hover': { color: 'primary.main' } }}
+              >
+                <GitHubIcon />
+              </Link>
+              <Link
+                href="https://www.linkedin.com/in/mithamovictor/"
+                target="_blank"
+                rel="noopener noreferrer"
+                aria-label="LinkedIn"
+                sx={{ color: 'text.primary', '&:hover': { color: 'primary.main' } }}
+              >
+                <LinkedInIcon />
+              </Link>
+              <Link
+                href="https://buymeacoffee.com/mithamovictor"
+                target="_blank"
+                rel="noopener noreferrer"
+                aria-label="Buy me a coffee"
+                sx={{
+                  color: 'text.primary',
+                  '&:hover': { color: 'primary.main' },
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                }}
+              >
+                <CoffeeIcon />
+              </Link>
+            </Box>
+            <Typography variant="body2" color="text.secondary">
               &copy; {year} Victor Mithamo. All rights reserved.
             </Typography>
           </Grid>

@@ -25,6 +25,10 @@ const nextConfig: NextConfig = {
       },
     ],
   },
+  // /portfolio was renamed to /projects — keep old links working
+  async redirects() {
+    return [{ source: '/portfolio', destination: '/projects', permanent: false }];
+  },
 };
 
 export default nextConfig;

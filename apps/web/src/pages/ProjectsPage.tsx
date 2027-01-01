@@ -7,6 +7,7 @@ import Container from '@mui/material/Container';
 import PortfolioList from '@/components/PortfolioList';
 import PaginationBar from '@/components/PaginationBar';
 import SectionHeading from '@/components/SectionHeading';
+import PageBreadcrumbs from '@/components/PageBreadcrumbs';
 import { get } from '@/lib/api';
 import type { IProject } from '@/lib/types';
 
@@ -44,6 +45,7 @@ const ProjectsPage: FC = () => {
   return (
     <Box sx={{ py: { xs: 4, md: 6 } }}>
       <Container maxWidth="lg">
+        <PageBreadcrumbs items={[{ label: 'Projects' }]} />
         <SectionHeading
           label="work"
           title="Projects"

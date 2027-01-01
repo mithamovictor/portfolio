@@ -11,6 +11,7 @@ import ArrowBackIcon from '@mui/icons-material/ArrowBack';
 import OpenInNewIcon from '@mui/icons-material/OpenInNew';
 import { get } from '@/lib/api';
 import MarkdownRenderer from '@/components/MarkdownRenderer';
+import PageBreadcrumbs from '@/components/PageBreadcrumbs';
 import type { DevToArticle } from '@/lib/types';
 
 /**
@@ -71,9 +72,7 @@ const PostDetailPage: FC = () => {
   return (
     <Box sx={{ py: { xs: 4, md: 8 } }}>
       <Container maxWidth="md">
-        <Button component={RouterLink} to="/posts" size="small" startIcon={<ArrowBackIcon />} sx={{ mb: 3 }}>
-          All posts
-        </Button>
+        <PageBreadcrumbs items={[{ label: 'Blog', href: '/posts' }, { label: post.title }]} />
 
         <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 0.75, mb: 2 }}>
           {post.tag_list?.map((tag) => (
@@ -108,7 +107,19 @@ const PostDetailPage: FC = () => {
 
         <MarkdownRenderer markdown={post.body_markdown || ''} />
 
-        <Box sx={{ mt: 5, pt: 3, borderTop: '1px solid', borderColor: 'divider' }}>
+        <Box
+          sx={{
+            mt: 5,
+            pt: 3,
+            borderTop: '1px solid',
+            borderColor: 'divider',
+            display: 'flex',
+            justifyContent: 'space-between',
+            alignItems: 'center',
+            flexWrap: 'wrap',
+            gap: 2,
+          }}
+        >
           <Button
             variant="outlined"
             component="a"
@@ -118,6 +129,9 @@ const PostDetailPage: FC = () => {
             endIcon={<OpenInNewIcon />}
           >
             View on dev.to
+          </Button>
+          <Button component={RouterLink} to="/posts" variant="contained" startIcon={<ArrowBackIcon />}>
+            Back to blogs
           </Button>
         </Box>
       </Container>

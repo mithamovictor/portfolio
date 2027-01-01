@@ -7,6 +7,7 @@ import Container from '@mui/material/Container';
 import PaginationBar from '@/components/PaginationBar';
 import PostsList from '@/components/PostsList';
 import SectionHeading from '@/components/SectionHeading';
+import PageBreadcrumbs from '@/components/PageBreadcrumbs';
 import { get } from '@/lib/api';
 import type { DevToArticle } from '@/lib/types';
 
@@ -43,6 +44,7 @@ const PostsPage: FC = () => {
   return (
     <Box sx={{ py: { xs: 4, md: 6 } }}>
       <Container maxWidth="lg">
+        <PageBreadcrumbs items={[{ label: 'Blog' }]} />
         <SectionHeading
           label="writing"
           title="Blog"

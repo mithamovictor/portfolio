@@ -11,6 +11,7 @@ import Typography from '@mui/material/Typography';
 import EventAvailableIcon from '@mui/icons-material/EventAvailable';
 import ContactForm from '@/components/ContactForm';
 import SectionHeading from '@/components/SectionHeading';
+import PageBreadcrumbs from '@/components/PageBreadcrumbs';
 import { get } from '@/lib/api';
 import type { ISiteContent } from '@/lib/types';
 
@@ -31,6 +32,7 @@ const ContactPage: FC = () => {
   return (
     <Box sx={{ py: { xs: 4, md: 6 } }}>
       <Container maxWidth="lg">
+        <PageBreadcrumbs items={[{ label: 'Contact' }]} />
         <SectionHeading
           label="contact"
           title="Let's talk"

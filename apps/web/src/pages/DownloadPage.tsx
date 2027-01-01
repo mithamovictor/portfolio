@@ -5,6 +5,7 @@ import Box from '@mui/material/Box';
 import Container from '@mui/material/Container';
 import DownloadClient from '@/components/DownloadClient';
 import SectionHeading from '@/components/SectionHeading';
+import PageBreadcrumbs from '@/components/PageBreadcrumbs';
 import { get } from '@/lib/api';
 import type { IProject } from '@/lib/types';
 
@@ -35,6 +36,7 @@ const DownloadPage: FC = () => {
   return (
     <Box sx={{ py: { xs: 4, md: 6 } }}>
       <Container maxWidth="lg">
+        <PageBreadcrumbs items={[{ label: 'Code Downloads' }]} />
         <SectionHeading
           label="code"
           title="Download the code"

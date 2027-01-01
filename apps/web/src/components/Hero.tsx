@@ -85,7 +85,7 @@ const Hero: FC = () => {
                   variant="contained"
                   size="large"
                   endIcon={<ArrowForwardIcon />}
-                  sx={{ px: 4, py: 1.5, fontSize: '1rem', boxShadow: '0 8px 20px rgba(212,175,55,0.3)' }}
+                  sx={{ px: 4, py: 1.5, fontSize: '1rem', boxShadow: '0 8px 20px rgba(160,90,44,0.3)' }}
                 >
                   Book a Consultation
                 </NavButton>
@@ -101,7 +101,7 @@ const Hero: FC = () => {
                     borderColor: 'grey.500',
                     color: 'text.primary',
                     bgcolor: 'background.paper',
-                    '&:hover': { borderColor: '#d4af37', color: '#d4af37' },
+                    '&:hover': { borderColor: '#a05a2c', color: '#a05a2c' },
                   }}
                 >
                   View Experience

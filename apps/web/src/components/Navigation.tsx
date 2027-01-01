@@ -41,7 +41,7 @@ const Navigation: FC<NavigationProps> = ({ direction = 'row', onLinkClick }) => 
         onClick={onLinkClick}
         sx={{
           fontWeight: 500,
-          '&:hover': { color: '#d4af37' },
+          '&:hover': { color: '#a05a2c' },
         }}
       >
         <Box component="span" sx={{ fontFamily: '"Roboto Mono", monospace', fontSize: '0.85em', mr: 0.4 }}>

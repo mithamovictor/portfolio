@@ -97,7 +97,7 @@ const MessageThreadPage: FC = () => {
               <CardContent sx={{ p: 2.5 }}>
                 <Typography
                   variant="overline"
-                  sx={{ display: 'block', mb: 0.5, color: r.from === 'admin' ? '#d4af37' : 'text.secondary' }}
+                  sx={{ display: 'block', mb: 0.5, color: r.from === 'admin' ? '#a05a2c' : 'text.secondary' }}
                 >
                   {r.from === 'admin' ? 'Victor' : 'You'} · {date(r.createdAt)}
                 </Typography>

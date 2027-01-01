@@ -16,9 +16,9 @@ export function createAppTheme(mode: PaletteMode) {
     palette: {
       mode,
       primary: {
-        main: '#d4af37', // primary accent / CTAs (same in both modes)
-        dark: '#b08d1e',
-        light: '#eed88a',
+        main: '#a05a2c', // primary accent / CTAs (same in both modes)
+        dark: '#7c421e',
+        light: '#dba86e',
         contrastText: '#ffffff',
       },
       secondary: {
@@ -92,7 +92,7 @@ export function createAppTheme(mode: PaletteMode) {
       MuiCssBaseline: {
         styleOverrides: {
           // Coral-red text selection, matching the accent color
-          '::selection': { backgroundColor: 'rgba(212, 175, 55, 0.25)' },
+          '::selection': { backgroundColor: 'rgba(160, 90, 44, 0.25)' },
           html: { scrollBehavior: 'smooth' },
         },
       },
@@ -131,7 +131,7 @@ export function createAppTheme(mode: PaletteMode) {
         variants: [
           {
             props: { variant: 'contained', color: 'primary' },
-            style: { backgroundColor: '#d4af37', '&:hover': { backgroundColor: '#b08d1e' } },
+            style: { backgroundColor: '#a05a2c', '&:hover': { backgroundColor: '#7c421e' } },
           },
         ],
       },
@@ -151,8 +151,8 @@ export function createAppTheme(mode: PaletteMode) {
         styleOverrides: {
           root: { fontWeight: 500 },
           colorPrimary: {
-            backgroundColor: isDark ? 'rgba(212, 175, 55, 0.18)' : 'rgba(212, 175, 55, 0.1)',
-            color: isDark ? '#eed88a' : '#b08d1e',
+            backgroundColor: isDark ? 'rgba(160, 90, 44, 0.18)' : 'rgba(160, 90, 44, 0.1)',
+            color: isDark ? '#dba86e' : '#7c421e',
           },
         },
       },
@@ -168,7 +168,7 @@ export function createAppTheme(mode: PaletteMode) {
         variants: isDark
           ? (['h1', 'h2', 'h3', 'h4'] as const).map((variant) => ({
               props: { variant },
-              style: { color: '#d4af37' },
+              style: { color: '#a05a2c' },
             }))
           : [],
       },

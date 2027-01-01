@@ -49,7 +49,7 @@ const Services: FC<{ services: ISiteContent['services'] }> = ({ services }) => (
                         width: 48,
                         height: 48,
                         borderRadius: 2,
-                        bgcolor: 'rgba(212,175,55,0.1)',
+                        bgcolor: 'rgba(160,90,44,0.1)',
                         color: 'primary.main',
                         display: 'flex',
                         alignItems: 'center',

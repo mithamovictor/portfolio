@@ -1,3 +1,25 @@
+import { existsSync } from 'fs';
+import path from 'path';
+
+// dev.to config lives in its own .env.devto (repo root) — kept separate from
+// the main .env. process.loadEnvFile does NOT override vars already set in
+// the environment (e.g. docker env_file / CI secrets win).
+try {
+  const here = __dirname; // CJS build — works from src/ and dist/
+  const candidates = [
+    path.resolve(here, '../../../.env.devto'), // packages/shared/{src,dist} → repo root
+    path.resolve(process.cwd(), '.env.devto'),
+  ];
+  for (const candidate of candidates) {
+    if (existsSync(candidate)) {
+      process.loadEnvFile(candidate);
+      break;
+    }
+  }
+} catch {
+  /* no .env.devto — rely on process.env */
+}
+
 export interface DevToArticle {
   type_of: 'article';
   id: number;

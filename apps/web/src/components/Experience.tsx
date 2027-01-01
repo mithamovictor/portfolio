@@ -15,7 +15,7 @@ import { EXPERIENCE, getDuration, getTotalYears, IExperience } from '@/lib/exper
  * Timeline" (flowe/OJVmdzB): a central spine with alternating event cards
  * joined by short horizontal ticks and circular year markers.
  *
- * Recoloured to this portfolio's palette (coral #d4af37 accent on the
+ * Recoloured to this portfolio's palette (coral #a05a2c accent on the
  * light/dark theme surfaces) and animated by scroll position: the spine
  * "grows" downward via scaleY, each tick draws outward, and cards/badges
  * reveal in staggered slices — all driven by one progress value so the
@@ -180,7 +180,7 @@ const TimelineRow: FC<TimelineRowProps> = ({ entry, index, alignLeft, progress }
             height: 44,
             borderRadius: '50%',
             bgcolor: 'background.paper',
-            border: '2px solid #d4af37',
+            border: '2px solid #a05a2c',
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'center',
@@ -199,7 +199,7 @@ const TimelineRow: FC<TimelineRowProps> = ({ entry, index, alignLeft, progress }
                 position: 'absolute',
                 inset: -7,
                 borderRadius: '50%',
-                border: '2px solid rgba(212,175,55,0.45)',
+                border: '2px solid rgba(160,90,44,0.45)',
                 opacity: eased,
                 animation: 'expPulse 2s ease-out infinite',
                 '@keyframes expPulse': {
@@ -394,8 +394,8 @@ const Experience: FC = () => {
                 ml: -5,
                 mt: '-5px',
                 borderRadius: '50%',
-                bgcolor: '#d4af37',
-                boxShadow: '0 0 14px 4px rgba(212,175,55,0.5)',
+                bgcolor: '#a05a2c',
+                boxShadow: '0 0 14px 4px rgba(160,90,44,0.5)',
                 transform: 'translateY(-50%)',
                 pointerEvents: 'none',
                 zIndex: 3,

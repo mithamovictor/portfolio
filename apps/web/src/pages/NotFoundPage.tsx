@@ -10,8 +10,8 @@ import Terminal, { type TerminalLine } from '@/components/Terminal';
 
 // Module-level so the client component sees a stable `lines` reference.
 const NOT_FOUND_LINES: TerminalLine[] = [
-  { text: '$ cd ~', color: '#f0523d' },
-  { text: '$ ls', color: '#f0523d' },
+  { text: '$ cd ~', color: '#d140de' },
+  { text: '$ ls', color: '#d140de' },
   { text: '404: page_not_found', color: '#e7e7e7' },
   { text: '$ cd ~ && make resume', color: '#797979' },
 ];
@@ -104,7 +104,7 @@ export default function NotFoundPage() {
               variant="contained"
               size="large"
               startIcon={<HomeIcon />}
-              sx={{ px: 4, boxShadow: '0 8px 20px rgba(240,82,61,0.3)' }}
+              sx={{ px: 4, boxShadow: '0 8px 20px rgba(209,64,222,0.3)' }}
             >
               Back to Home
             </NavButton>

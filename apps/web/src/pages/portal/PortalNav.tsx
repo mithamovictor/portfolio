@@ -75,7 +75,7 @@ const PortalNav: FC<{ email: string }> = ({ email }) => {
               sx={{
                 borderRadius: 2,
                 mb: 0.5,
-                '&.Mui-selected': { bgcolor: 'rgba(240,82,61,0.1)', color: 'primary.main' },
+                '&.Mui-selected': { bgcolor: 'rgba(209,64,222,0.1)', color: 'primary.main' },
               }}
             >
               <ListItemIcon sx={{ minWidth: 36, color: active ? 'primary.main' : 'text.secondary' }}>

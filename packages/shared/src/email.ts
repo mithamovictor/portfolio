@@ -40,14 +40,14 @@ export function baseEmailTemplate(title: string, bodyHtml: string): string {
 <body style="font-family:Arial,sans-serif;background:#f6f6f6;color:#272727;padding:24px;margin:0;">
   <div style="max-width:600px;margin:0 auto;background:#ffffff;border-radius:12px;border:1px solid #e7e7e7;overflow:hidden;">
     <div style="background:#0e0e0e;color:#f6f6f6;padding:32px;text-align:center;">
-      <div style="font-size:22px;font-weight:700;color:#f0523d;">Mithamo Victor</div>
+      <div style="font-size:22px;font-weight:700;color:#d140de;">Mithamo Victor</div>
     </div>
     <div style="padding:32px;">
       <h2 style="margin-top:0;color:#0e0e0e;">${escapeHtml(title)}</h2>
       ${bodyHtml}
     </div>
     <div style="padding:20px 32px;border-top:1px solid #e7e7e7;color:#797979;font-size:12px;text-align:center;">
-      &copy; ${new Date().getFullYear()} Victor Mithamo &middot; <a href="${SITE_URL}" style="color:#f0523d;">${SITE_URL}</a>
+      &copy; ${new Date().getFullYear()} Victor Mithamo &middot; <a href="${SITE_URL}" style="color:#d140de;">${SITE_URL}</a>
     </div>
   </div>
 </body></html>`;

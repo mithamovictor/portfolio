@@ -61,7 +61,7 @@ export class ContactController {
             'New contact message',
             `<p><strong>From:</strong> ${esc(firstName)} ${esc(lastName)} &lt;${esc(email)}&gt;</p>
              <p><strong>Message:</strong></p><p style="white-space:pre-wrap">${esc(message)}</p>
-             <p><a href="${siteUrl}/portal/messages" style="color:#f0523d;font-weight:600;">View in portal →</a></p>`,
+             <p><a href="${siteUrl}/portal/messages" style="color:#d140de;font-weight:600;">View in portal →</a></p>`,
           ),
         );
 
@@ -73,7 +73,7 @@ export class ContactController {
             `Thanks, ${firstName}!`,
             `<p>I've received your message and will get back to you within 24 hours.</p>
              <p>You can continue the conversation anytime via your private thread:</p>
-             <p><a href="${threadUrl}" style="display:inline-block;background:#f0523d;color:#fff;padding:12px 24px;border-radius:8px;text-decoration:none;font-weight:600;">View conversation thread</a></p>
+             <p><a href="${threadUrl}" style="display:inline-block;background:#d140de;color:#fff;padding:12px 24px;border-radius:8px;text-decoration:none;font-weight:600;">View conversation thread</a></p>
              <p style="color:#797979;font-size:13px;">Keep this link private — it grants access to your thread.</p>`,
           ),
         );

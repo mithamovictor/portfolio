@@ -258,7 +258,7 @@ export class PurchasesController {
           baseEmailTemplate(
             'Your new download link',
             `<p>Here's a fresh one-time download link for <strong>${esc(purchase.projectTitle)}</strong>:</p>
-             <p><a href="${downloadUrl}" style="display:inline-block;background:#f0523d;color:#fff;padding:12px 28px;border-radius:8px;text-decoration:none;font-weight:600;">Download the code (zip)</a></p>
+             <p><a href="${downloadUrl}" style="display:inline-block;background:#d140de;color:#fff;padding:12px 28px;border-radius:8px;text-decoration:none;font-weight:600;">Download the code (zip)</a></p>
              <p style="color:#797979;font-size:13px;">This link works <strong>once only</strong>.</p>`,
           ),
         );

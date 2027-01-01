@@ -135,7 +135,7 @@ const HomePage: FC = () => {
                 textAlign: 'center',
               }}
             >
-              <Typography variant="overline" sx={{ color: '#f0523d' }}>
+              <Typography variant="overline" sx={{ color: '#d140de' }}>
                 {'//'} let&apos;s work together
               </Typography>
               <Typography variant="h4" sx={{ fontWeight: 800, mt: 1.5, mb: 2, color: '#fff' }}>
@@ -149,7 +149,7 @@ const HomePage: FC = () => {
                 href="/contact"
                 variant="contained"
                 size="large"
-                sx={{ px: 4, bgcolor: '#f0523d', '&:hover': { bgcolor: '#d63e2b' } }}
+                sx={{ px: 4, bgcolor: '#d140de', '&:hover': { bgcolor: '#b02fc4' } }}
               >
                 Book on Calendly
               </NavButton>

@@ -16,9 +16,9 @@ export function createAppTheme(mode: PaletteMode) {
     palette: {
       mode,
       primary: {
-        main: '#f0523d', // coral red — primary accent / CTAs (same in both modes)
-        dark: '#d63e2b',
-        light: '#f47a68',
+        main: '#d140de', // primary accent / CTAs (same in both modes)
+        dark: '#b02fc4',
+        light: '#e58ff0',
         contrastText: '#ffffff',
       },
       secondary: {
@@ -92,7 +92,7 @@ export function createAppTheme(mode: PaletteMode) {
       MuiCssBaseline: {
         styleOverrides: {
           // Coral-red text selection, matching the accent color
-          '::selection': { backgroundColor: 'rgba(240, 82, 61, 0.25)' },
+          '::selection': { backgroundColor: 'rgba(209, 64, 222, 0.25)' },
           html: { scrollBehavior: 'smooth' },
         },
       },
@@ -131,7 +131,7 @@ export function createAppTheme(mode: PaletteMode) {
         variants: [
           {
             props: { variant: 'contained', color: 'primary' },
-            style: { backgroundColor: '#f0523d', '&:hover': { backgroundColor: '#d63e2b' } },
+            style: { backgroundColor: '#d140de', '&:hover': { backgroundColor: '#b02fc4' } },
           },
         ],
       },
@@ -151,8 +151,8 @@ export function createAppTheme(mode: PaletteMode) {
         styleOverrides: {
           root: { fontWeight: 500 },
           colorPrimary: {
-            backgroundColor: isDark ? 'rgba(240, 82, 61, 0.18)' : 'rgba(240, 82, 61, 0.1)',
-            color: isDark ? '#f47a68' : '#d63e2b',
+            backgroundColor: isDark ? 'rgba(209, 64, 222, 0.18)' : 'rgba(209, 64, 222, 0.1)',
+            color: isDark ? '#e58ff0' : '#b02fc4',
           },
         },
       },
@@ -168,7 +168,7 @@ export function createAppTheme(mode: PaletteMode) {
         variants: isDark
           ? (['h1', 'h2', 'h3', 'h4'] as const).map((variant) => ({
               props: { variant },
-              style: { color: '#f0523d' },
+              style: { color: '#d140de' },
             }))
           : [],
       },

@@ -130,7 +130,7 @@ const MessagesInbox: FC<{ messages: IContactMessage[]; onChanged?: () => void }>
                               sx={{
                                 display: 'block',
                                 mb: 0.5,
-                                color: r.from === 'admin' ? '#f0523d' : 'text.secondary',
+                                color: r.from === 'admin' ? '#d140de' : 'text.secondary',
                                 fontSize: '0.65rem',
                               }}
                             >

@@ -57,7 +57,7 @@ export class PurchasesService {
           'Purchase confirmed',
           `<p>Thanks for your purchase!</p>
            <p><strong>${esc(purchase.projectTitle)}</strong> — code <code>${downloadCode}</code></p>
-           <p><a href="${downloadUrl}" style="display:inline-block;background:#f0523d;color:#fff;padding:12px 28px;border-radius:8px;text-decoration:none;font-weight:600;">Download the code (zip)</a></p>
+           <p><a href="${downloadUrl}" style="display:inline-block;background:#d140de;color:#fff;padding:12px 28px;border-radius:8px;text-decoration:none;font-weight:600;">Download the code (zip)</a></p>
            <p style="color:#797979;font-size:13px;">This link works <strong>once only</strong>. If you need it again, use your code <strong>${downloadCode}</strong> to request a new link.</p>`,
         ),
       );
@@ -121,7 +121,7 @@ export class PurchasesService {
           (f) =>
             `<p style="margin:14px 0;"><strong>${esc(f.title)}</strong><br/>
              Code: <code>${f.code}</code><br/>
-             <a href="${f.url}" style="display:inline-block;margin-top:6px;background:#f0523d;color:#fff;padding:10px 22px;border-radius:8px;text-decoration:none;font-weight:600;">Download (one-time link)</a></p>`,
+             <a href="${f.url}" style="display:inline-block;margin-top:6px;background:#d140de;color:#fff;padding:10px 22px;border-radius:8px;text-decoration:none;font-weight:600;">Download (one-time link)</a></p>`,
         )
         .join('');
       await sendEmail(

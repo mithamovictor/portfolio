@@ -16,7 +16,7 @@ export interface TerminalLine {
 }
 
 const DEFAULT_LINES: TerminalLine[] = [
-  { text: '$ whoami', color: '#f0523d' },
+  { text: '$ whoami', color: '#d140de' },
   { text: 'victor_mithamo', color: '#4dc3ff' },
   { text: '$ stack --primary', color: '#797979' },
   { text: 'java · spring-boot · microservices', color: '#e7e7e7' },

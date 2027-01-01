@@ -55,7 +55,7 @@ export class MessagesController {
             `<p>Hi ${esc(msg.firstName)},</p>
              <p><strong>Victor replied:</strong></p>
              <p style="white-space:pre-wrap;background:#f6f6f6;padding:16px;border-radius:8px;">${esc(reply)}</p>
-             <p><a href="${threadUrl}" style="display:inline-block;background:#f0523d;color:#fff;padding:12px 24px;border-radius:8px;text-decoration:none;font-weight:600;">View full conversation</a></p>`,
+             <p><a href="${threadUrl}" style="display:inline-block;background:#d140de;color:#fff;padding:12px 24px;border-radius:8px;text-decoration:none;font-weight:600;">View full conversation</a></p>`,
           ),
         );
       }

@@ -79,7 +79,7 @@ const CartButton: FC = () => {
               height: 52,
               bgcolor: 'primary.main',
               color: '#fff',
-              boxShadow: '0 8px 24px rgba(240,82,61,0.4)',
+              boxShadow: '0 8px 24px rgba(209,64,222,0.4)',
               '&:hover': { bgcolor: 'primary.dark' },
             }}
           >

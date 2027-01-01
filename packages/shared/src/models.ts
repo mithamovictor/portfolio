@@ -65,10 +65,10 @@ export class User implements IUser {
   twoFactorEnabled!: boolean;
 
   /** sha256 hash of the current OTP ('login' | 'reset' purpose). */
-  @Column({ nullable: true })
+  @Column({ type: 'varchar', nullable: true })
   otpHash!: string | null;
 
-  @Column({ nullable: true })
+  @Column({ type: 'varchar', nullable: true })
   otpPurpose!: string | null;
 
   @Column({ type: 'timestamptz', nullable: true })

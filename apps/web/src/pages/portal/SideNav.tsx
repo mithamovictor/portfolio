@@ -154,6 +154,7 @@ export function SideNavPanel() {
           component="img"
           src="/images/logo/logo_flush.webp"
           alt="Victor Mithamo"
+          loading="lazy"
           className={logoAnim}
           sx={{
             width: miniLogo ? 44 : '100%',
@@ -199,6 +200,7 @@ export function MobileNav() {
             component="img"
             src="/images/logo/logo_flush.webp"
             alt="Victor Mithamo"
+            loading="lazy"
             sx={{ height: 40, width: 'auto', objectFit: 'contain' }}
           />
           <Box>

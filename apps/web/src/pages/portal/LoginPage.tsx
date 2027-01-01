@@ -87,6 +87,7 @@ const PortalLoginPage: FC = () => {
             component="img"
             src="/images/programmer.webp"
             alt="Portfolio admin workspace"
+            loading="lazy"
             sx={{
               width: '100%',
               maxWidth: 520,
@@ -119,6 +120,7 @@ const PortalLoginPage: FC = () => {
                 component="img"
                 src="/images/logo/logo_flush.webp"
                 alt="Victor Mithamo"
+                loading="lazy"
                 sx={{ width: 90, height: 'auto', display: 'block' }}
               />
             </Stack>

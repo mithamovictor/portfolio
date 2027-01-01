@@ -57,6 +57,7 @@ const Header: FC = () => {
             <img
               src="/images/logo/logo_flush.webp"
               alt="Victor Mithamo"
+              loading="lazy"
               width={1344}
               height={756}
               style={{ height: 46, width: 'auto', display: 'block' }}

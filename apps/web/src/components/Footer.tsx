@@ -25,6 +25,7 @@ const Footer: FC = () => {
             <img
               src="/images/logo/logo_flush.webp"
               alt="Victor Mithamo"
+              loading="lazy"
               width={1344}
               height={756}
               style={{ height: 41, width: 'auto', display: 'block', marginBottom: 12 }}

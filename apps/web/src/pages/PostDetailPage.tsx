@@ -101,7 +101,12 @@ const PostDetailPage: FC = () => {
               borderColor: 'divider',
             }}
           >
-            <img src={image} alt={post.title} style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
+            <img
+              src={image}
+              alt={post.title}
+              loading="lazy"
+              style={{ width: '100%', height: '100%', objectFit: 'cover' }}
+            />
           </Box>
         )}
 

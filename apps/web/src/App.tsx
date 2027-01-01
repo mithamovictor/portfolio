@@ -4,6 +4,7 @@ import Layout from '@/components/Layout';
 import HomePage from '@/pages/HomePage';
 import ProjectsPage from '@/pages/ProjectsPage';
 import PostsPage from '@/pages/PostsPage';
+import PostDetailPage from '@/pages/PostDetailPage';
 import ContactPage from '@/pages/ContactPage';
 import DownloadPage from '@/pages/DownloadPage';
 import MessageThreadPage from '@/pages/MessageThreadPage';
@@ -31,6 +32,7 @@ const App: FC = () => (
       <Route path="/" element={<HomePage />} />
       <Route path="/projects" element={<ProjectsPage />} />
       <Route path="/posts" element={<PostsPage />} />
+      <Route path="/posts/:id" element={<PostDetailPage />} />
       <Route path="/blogs" element={<Navigate to="/posts" replace />} />
       <Route path="/contact" element={<ContactPage />} />
       <Route path="/download" element={<DownloadPage />} />

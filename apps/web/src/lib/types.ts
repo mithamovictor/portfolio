@@ -59,6 +59,7 @@ export interface DevToArticle {
   tag_list: string[];
   reading_time_minutes: number;
   positive_reactions_count: number;
+  body_markdown?: string;
 }
 
 export interface IThreadReply {

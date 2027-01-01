@@ -1,6 +1,7 @@
 'use client';
 
 import { FC } from 'react';
+import { RouterLink } from '@/components/RouterLink';
 import Box from '@mui/material/Box';
 import Chip from '@mui/material/Chip';
 import Link from '@mui/material/Link';
@@ -68,7 +69,7 @@ const PostItem: FC<{ post: DevToArticle }> = ({ post }) => {
         </Box>
 
         <Typography variant="h6" sx={{ fontWeight: 700, mb: 1, lineHeight: 1.35 }}>
-          <Link href={post.url} target="_blank" rel="noopener noreferrer" underline="hover" color="text.primary">
+          <Link component={RouterLink} href={`/posts/${post.id}`} underline="hover" color="text.primary">
             {post.title}
           </Link>
         </Typography>
@@ -94,9 +95,8 @@ const PostItem: FC<{ post: DevToArticle }> = ({ post }) => {
             {date} · {post.reading_time_minutes} min read
           </Typography>
           <Link
-            href={post.url}
-            target="_blank"
-            rel="noopener noreferrer"
+            component={RouterLink}
+            href={`/posts/${post.id}`}
             color="primary.main"
             underline="hover"
             sx={{ display: 'inline-flex', alignItems: 'center', gap: 0.5, fontWeight: 600, fontSize: '0.85rem' }}

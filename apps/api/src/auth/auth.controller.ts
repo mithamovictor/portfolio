@@ -25,17 +25,65 @@ export class AuthController {
     }
     try {
       const result = await this.auth.login(email, password);
-      if (!result) {
-        // Generic message — don't reveal whether the email exists
-        throw new HttpException({ error: 'Invalid credentials.' }, HttpStatus.UNAUTHORIZED);
+      switch (result.kind) {
+        case 'ok':
+          res.cookie(AUTH_COOKIE, result.token, COOKIE_OPTS);
+          return { ok: true, name: result.name };
+        case 'otp':
+          return { otpRequired: true, pendingToken: result.pendingToken };
+        case 'reset-required':
+          return { resetRequired: true };
+        case 'blocked':
+          throw new HttpException({ error: 'Account blocked. Contact the administrator.' }, HttpStatus.FORBIDDEN);
+        case 'cooloff':
+          throw new HttpException(
+            { error: 'Too many failed attempts. Try again later.', retryAfterSec: result.retryAfterSec },
+            HttpStatus.TOO_MANY_REQUESTS,
+          );
+        default:
+          // Generic message — don't reveal whether the email exists
+          throw new HttpException({ error: 'Invalid credentials.' }, HttpStatus.UNAUTHORIZED);
       }
-      res.cookie(AUTH_COOKIE, result.token, COOKIE_OPTS);
-      return { ok: true, name: result.name };
     } catch (e) {
       if (e instanceof HttpException) throw e;
       console.error('Login error:', e);
       throw new HttpException({ error: 'Login failed.' }, HttpStatus.INTERNAL_SERVER_ERROR);
     }
+  }
+
+  /** POST /api/auth/login/otp — second factor: verify email OTP, set cookie. */
+  @Post('login/otp')
+  async loginOtp(@Body() body: { pendingToken?: string; otp?: string }, @Res({ passthrough: true }) res: Response) {
+    const pendingToken = String(body?.pendingToken || '');
+    const otp = String(body?.otp || '');
+    if (!pendingToken || !otp) {
+      throw new HttpException({ error: 'pendingToken and otp are required.' }, HttpStatus.BAD_REQUEST);
+    }
+    const result = await this.auth.verifyLoginOtp(pendingToken, otp);
+    if (!result) throw new HttpException({ error: 'Invalid or expired code.' }, HttpStatus.UNAUTHORIZED);
+    res.cookie(AUTH_COOKIE, result.token, COOKIE_OPTS);
+    return { ok: true, name: result.name };
+  }
+
+  /** POST /api/auth/reset-password/request — emails a reset OTP (silent). */
+  @Post('reset-password/request')
+  async resetRequest(@Body() body: { email?: string }) {
+    await this.auth.requestPasswordReset(String(body?.email || ''));
+    return { ok: true };
+  }
+
+  /** POST /api/auth/reset-password/confirm — verify OTP + set new password. */
+  @Post('reset-password/confirm')
+  async resetConfirm(@Body() body: { email?: string; otp?: string; newPassword?: string }) {
+    const email = String(body?.email || '');
+    const otp = String(body?.otp || '');
+    const newPassword = String(body?.newPassword || '');
+    if (!email || !otp || !newPassword) {
+      throw new HttpException({ error: 'email, otp and newPassword are required.' }, HttpStatus.BAD_REQUEST);
+    }
+    const ok = await this.auth.confirmPasswordReset(email, otp, newPassword);
+    if (!ok) throw new HttpException({ error: 'Invalid or expired code.' }, HttpStatus.UNAUTHORIZED);
+    return { ok: true };
   }
 
   /** POST /api/auth/logout — clears the auth cookie. */

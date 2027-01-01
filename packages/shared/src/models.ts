@@ -44,6 +44,39 @@ export class User implements IUser {
   @Column({ default: 'Admin' })
   name!: string;
 
+  /** 'active' | 'blocked' — blocked requires a DB update back to 'active'. */
+  @Column({ default: 'active' })
+  status!: string;
+
+  /** Consecutive failed password attempts (reset on success). */
+  @Column({ default: 0 })
+  failedAttempts!: number;
+
+  /** Earliest time the next login attempt is allowed. */
+  @Column({ type: 'timestamptz', nullable: true })
+  cooloffUntil!: Date | null;
+
+  /** When true the user must complete a password reset before logging in. */
+  @Column({ default: false })
+  mustResetPassword!: boolean;
+
+  /** Email-OTP second factor enabled for this user. */
+  @Column({ default: false })
+  twoFactorEnabled!: boolean;
+
+  /** sha256 hash of the current OTP ('login' | 'reset' purpose). */
+  @Column({ nullable: true })
+  otpHash!: string | null;
+
+  @Column({ nullable: true })
+  otpPurpose!: string | null;
+
+  @Column({ type: 'timestamptz', nullable: true })
+  otpExpiresAt!: Date | null;
+
+  @Column({ default: 0 })
+  otpAttempts!: number;
+
   @CreateDateColumn()
   createdAt!: Date;
 

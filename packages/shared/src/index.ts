@@ -10,3 +10,5 @@ export * from './blog';
 export * from './blogScheduler';
 export * from './content';
 export * from './projects';
+export * from './logger';
+export * from './typeorm-logger';

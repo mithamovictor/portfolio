@@ -1,4 +1,4 @@
-import { Body, Controller, Get, HttpException, HttpStatus, Put, Req, Res, UseGuards } from '@nestjs/common';
+import { Body, Controller, Get, HttpException, HttpStatus, Post, Put, Req, Res, UseGuards } from '@nestjs/common';
 import { Response } from 'express';
 import { User, hashPassword, verifyPassword, createToken, AUTH_COOKIE, isUuid } from '@portfolio/shared';
 import { DbService } from '../db/db.service';
@@ -101,6 +101,24 @@ export class ProfileController {
       if (e instanceof HttpException) throw e;
       console.error('Profile update error:', e);
       throw new HttpException({ error: 'Could not update profile.' }, HttpStatus.INTERNAL_SERVER_ERROR);
+    }
+  }
+
+  /** POST /api/profile/2fa — enable/disable email-OTP two-factor auth. */
+  @Post('2fa')
+  async set2fa(@Req() req: AuthedRequest, @Body() body: { enabled?: boolean }) {
+    try {
+      const session = req.session!;
+      const userRepo = await this.db.getRepository(User);
+      const user = await userRepo.findOne({ where: { _id: session.sub } });
+      if (!user) throw new HttpException({ error: 'User not found.' }, HttpStatus.NOT_FOUND);
+      user.twoFactorEnabled = Boolean(body?.enabled);
+      await userRepo.save(user);
+      return { ok: true, twoFactorEnabled: user.twoFactorEnabled };
+    } catch (e) {
+      if (e instanceof HttpException) throw e;
+      console.error('2FA update error:', e);
+      throw new HttpException({ error: 'Could not update 2FA setting.' }, HttpStatus.INTERNAL_SERVER_ERROR);
     }
   }
 }

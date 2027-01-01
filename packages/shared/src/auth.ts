@@ -37,3 +37,29 @@ export interface Session {
   sub: string;
   email: string;
 }
+
+/** Short-lived token proving password verification, scoped to a flow purpose. */
+export async function createPendingToken(
+  userId: string,
+  email: string,
+  purpose: 'otp-login' | 'reset',
+): Promise<string> {
+  return new SignJWT({ sub: userId, email, purpose })
+    .setProtectedHeader({ alg: 'HS256' })
+    .setIssuedAt()
+    .setExpirationTime('10m')
+    .sign(secret);
+}
+
+export async function verifyPendingToken(
+  token: string,
+  purpose: 'otp-login' | 'reset',
+): Promise<{ sub: string; email: string } | null> {
+  try {
+    const { payload } = await jwtVerify(token, secret);
+    if (payload.purpose !== purpose) return null;
+    return { sub: payload.sub as string, email: payload.email as string };
+  } catch {
+    return null;
+  }
+}

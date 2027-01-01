@@ -18,7 +18,8 @@ interface NavigationProps {
 
 const links = [
   { label: 'Home', href: '/' },
-  { label: 'Experience', href: '/#experience' },
+  // Temporarily hidden with the experience section — restore together
+  // { label: 'Experience', href: '/#experience' },
   { label: 'Projects', href: '/projects' },
   { label: 'Blog', href: '/posts' },
   { label: 'Code', href: '/download' },

@@ -89,9 +89,6 @@ const PortalLoginPage: FC = () => {
             className="animate__animated animate__fadeInLeft"
             sx={{ maxWidth: 520, position: 'relative', zIndex: 1, animationDuration: '0.6s' }}
           >
-            <Typography variant="overline" sx={{ color: 'primary.main', fontWeight: 800, letterSpacing: '0.14em' }}>
-              {'//'} portal
-            </Typography>
             <Box
               component="img"
               src="/images/programmer.webp"
@@ -108,10 +105,6 @@ const PortalLoginPage: FC = () => {
               }}
             />
           </Stack>
-
-          <Typography variant="caption" sx={{ color: 'text.secondary', position: 'relative', zIndex: 1 }}>
-            © {new Date().getFullYear()} Victor Mithamo. All rights reserved.
-          </Typography>
         </Box>
 
         {/* Sign-in card */}

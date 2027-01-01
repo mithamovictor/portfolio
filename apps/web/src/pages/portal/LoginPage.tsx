@@ -74,38 +74,30 @@ const PortalLoginPage: FC = () => {
       >
         {/* Brand panel — desktop only */}
         <Box
-          className="animate__animated animate__pulse"
           sx={{
             display: { xs: 'none', md: 'flex' },
             flexDirection: 'column',
-            justifyContent: 'space-between',
-            gap: 6,
+            justifyContent: 'center',
             p: { md: 5, lg: 8 },
             position: 'relative',
             overflow: 'hidden',
           }}
         >
-          <Stack
-            spacing={3}
-            className="animate__animated animate__fadeInLeft"
-            sx={{ maxWidth: 520, position: 'relative', zIndex: 1, animationDuration: '0.6s' }}
-          >
-            <Box
-              component="img"
-              src="/images/programmer.webp"
-              alt="Portfolio admin workspace"
-              className="animate__animated animate__zoomIn"
-              sx={{
-                width: '100%',
-                maxWidth: 520,
-                maxHeight: 320,
-                objectFit: 'cover',
-                borderRadius: '12px',
-                display: 'block',
-                animationDuration: '0.8s',
-              }}
-            />
-          </Stack>
+          <Box
+            component="img"
+            src="/images/programmer.webp"
+            alt="Portfolio admin workspace"
+            sx={{
+              width: '100%',
+              maxWidth: 520,
+              maxHeight: 320,
+              objectFit: 'cover',
+              borderRadius: '12px',
+              display: 'block',
+              // animate.css keyframes: zoom in once, then pulse forever
+              animation: 'zoomIn 0.8s ease-out, pulse 2s ease-in-out 0.8s infinite',
+            }}
+          />
         </Box>
 
         {/* Sign-in card */}

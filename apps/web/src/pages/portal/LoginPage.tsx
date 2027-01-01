@@ -11,13 +11,6 @@ import Paper from '@mui/material/Paper';
 import Stack from '@mui/material/Stack';
 import TextField from '@mui/material/TextField';
 import Typography from '@mui/material/Typography';
-import CheckCircleIcon from '@mui/icons-material/CheckCircle';
-
-const highlights = [
-  'Edit site content, projects and downloads',
-  'Manage contact messages and sales',
-  'Two-factor email OTP and login protection',
-];
 
 /**
  * Portal login — dgmc-style split-screen auth layout: brand panel on
@@ -70,7 +63,13 @@ const PortalLoginPage: FC = () => {
   };
 
   return (
-    <Box sx={{ minHeight: '100vh', display: 'grid', gridTemplateColumns: { xs: '1fr', md: '1.05fr 1fr' } }}>
+    <Box
+      sx={{
+        minHeight: 'calc(100dvh - 340px)',
+        display: 'grid',
+        gridTemplateColumns: { xs: '1fr', md: '1.05fr 1fr' },
+      }}
+    >
       {/* Brand panel — desktop only */}
       <Box
         sx={{
@@ -97,32 +96,6 @@ const PortalLoginPage: FC = () => {
           <Typography variant="overline" sx={{ color: 'primary.main', fontWeight: 800, letterSpacing: '0.14em' }}>
             {'//'} portal
           </Typography>
-          <Typography
-            variant="h2"
-            sx={{
-              fontWeight: 800,
-              letterSpacing: '-0.04em',
-              lineHeight: 1.08,
-              fontSize: { md: '2.4rem', lg: '2.9rem' },
-            }}
-          >
-            Run the site from{' '}
-            <Box component="span" sx={{ color: 'primary.main' }}>
-              one place.
-            </Box>
-          </Typography>
-          <Typography sx={{ color: 'text.secondary', fontSize: '1.05rem', lineHeight: 1.7, maxWidth: 460 }}>
-            A private workspace for managing portfolio content, projects, messages and code sales — with login
-            protection built in.
-          </Typography>
-          <Stack spacing={1.5} sx={{ pt: 1 }}>
-            {highlights.map((item) => (
-              <Stack key={item} direction="row" spacing={1} sx={{ alignItems: 'center' }}>
-                <CheckCircleIcon sx={{ fontSize: 18, color: 'primary.main' }} />
-                <Typography sx={{ color: 'text.primary', fontWeight: 500 }}>{item}</Typography>
-              </Stack>
-            ))}
-          </Stack>
           <Box
             component="img"
             src="/images/programmer.png"
@@ -133,8 +106,6 @@ const PortalLoginPage: FC = () => {
               maxHeight: 320,
               objectFit: 'cover',
               borderRadius: '12px',
-              border: '1px solid',
-              borderColor: 'divider',
               display: 'block',
             }}
           />

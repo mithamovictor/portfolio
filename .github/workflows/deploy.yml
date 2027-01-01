@@ -93,6 +93,7 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - name: Dependency audit
         run: pnpm audit --audit-level=high
+      - run: pnpm --filter @portfolio/shared build
       - run: pnpm typecheck
 
   trivy:

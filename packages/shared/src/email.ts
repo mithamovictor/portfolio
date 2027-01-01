@@ -110,27 +110,40 @@ export function renderEmail({
           <a href="${buttonUrl}" style="display:inline-block;background:${BRAND};color:#ffffff;text-decoration:none;font-weight:700;font-size:15px;padding:13px 28px;border-radius:10px">${escapeHtml(buttonLabel)}</a>
         </td></tr>
         <tr><td style="padding:10px 36px 0">
-          <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:${SURFACE};border:1px solid ${BORDER};border-radius:8px">
-            <tr><td style="padding:10px 14px;font-size:11px;color:${MUTED};word-break:break-all">Button not working? Paste this link into your browser:<br/><a href="${buttonUrl}" style="color:${BRAND};word-break:break-all">${buttonUrl}</a></td></tr>
+          <table role="presentation" width="100%" cellpadding="0" cellspacing="0" class="email-surface" style="background:${SURFACE};border:1px solid ${BORDER};border-radius:8px">
+            <tr><td class="email-muted" style="padding:10px 14px;font-size:11px;color:${MUTED};word-break:break-all">Button not working? Paste this link into your browser:<br/><a href="${buttonUrl}" style="color:${BRAND};word-break:break-all">${buttonUrl}</a></td></tr>
           </table>
         </td></tr>`
       : '';
 
   return `<!DOCTYPE html>
-<html><body style="margin:0;padding:0;background:${SURFACE};font-family:Arial,Helvetica,sans-serif">
-  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:${SURFACE};padding:32px 12px">
+<html><head>
+<meta name="color-scheme" content="light dark"/>
+<meta name="supported-color-schemes" content="light dark"/>
+<style>
+  @media (prefers-color-scheme: dark) {
+    .email-bg { background:${INK} !important; }
+    .email-card { background:#1c1c1c !important; border-color:#333333 !important; }
+    .email-ink { color:#f6f6f6 !important; }
+    .email-muted { color:#999999 !important; }
+    .email-surface { background:#242424 !important; border-color:#333333 !important; }
+    .email-header { background:#000000 !important; }
+  }
+</style>
+</head><body class="email-bg" style="margin:0;padding:0;background:${SURFACE};font-family:Arial,Helvetica,sans-serif">
+  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" class="email-bg" style="background:${SURFACE};padding:32px 12px">
     <tr><td align="center">
-      <table role="presentation" width="560" cellpadding="0" cellspacing="0" style="max-width:560px;width:100%;background:#FFFFFF;border:1px solid ${BORDER};border-radius:14px;overflow:hidden">
-        <tr><td align="center" style="padding:28px 32px 8px;background:${INK}">
+      <table role="presentation" width="560" cellpadding="0" cellspacing="0" class="email-card" style="max-width:560px;width:100%;background:#FFFFFF;border:1px solid ${BORDER};border-radius:14px;overflow:hidden">
+        <tr><td align="center" class="email-header" style="padding:28px 32px 8px;background:${INK}">
           <img src="${EMAIL_LOGO_CID_SRC}" alt="Mithamo Victor" width="160" style="display:block;margin:0 auto;max-width:160px;height:auto" />
         </td></tr>
         <tr><td style="padding:12px 36px 4px">
-          <h1 style="margin:0 0 14px;font-size:20px;color:${INK};font-weight:700">${escapeHtml(title)}</h1>
-          <div style="font-size:14px;line-height:1.65;color:${INK}">${body}</div>
+          <h1 class="email-ink" style="margin:0 0 14px;font-size:20px;color:${INK};font-weight:700">${escapeHtml(title)}</h1>
+          <div class="email-ink" style="font-size:14px;line-height:1.65;color:${INK}">${body}</div>
         </td></tr>
         ${button}
         <tr><td align="center" style="padding:20px 36px 28px">
-          <p style="margin:0;font-size:12px;color:${MUTED}">&copy; ${new Date().getFullYear()} Victor Mithamo &middot; <a href="${SITE_URL}" style="color:${BRAND}">${SITE_URL}</a></p>
+          <p class="email-muted" style="margin:0;font-size:12px;color:${MUTED}">&copy; ${new Date().getFullYear()} Victor Mithamo &middot; <a href="${SITE_URL}" style="color:${BRAND}">${SITE_URL}</a></p>
         </td></tr>
       </table>
     </td></tr>

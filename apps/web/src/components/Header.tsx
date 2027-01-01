@@ -55,7 +55,7 @@ const Header: FC = () => {
           {/* Brand — logo image links back to the homepage */}
           <Box component={RouterLink} href="/" sx={{ display: 'flex', alignItems: 'center', textDecoration: 'none' }}>
             <img
-              src="/images/logo/logo_flush.png"
+              src="/images/logo/logo_flush.webp"
               alt="Victor Mithamo"
               width={1344}
               height={756}

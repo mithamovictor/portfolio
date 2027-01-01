@@ -89,7 +89,7 @@ const PortalLoginPage: FC = () => {
         >
           <Box
             component="img"
-            src="/images/logo/logo_flush.png"
+            src="/images/logo/logo_flush.webp"
             alt="Victor Mithamo"
             sx={{ width: 160, height: 'auto', display: 'block' }}
           />
@@ -98,7 +98,7 @@ const PortalLoginPage: FC = () => {
           </Typography>
           <Box
             component="img"
-            src="/images/programmer.png"
+            src="/images/programmer.webp"
             alt="Portfolio admin workspace"
             sx={{
               width: '100%',
@@ -133,7 +133,7 @@ const PortalLoginPage: FC = () => {
           <Stack spacing={1} sx={{ mb: 3, alignItems: 'center', textAlign: 'center' }}>
             <Box
               component="img"
-              src="/images/logo/logo_flush.png"
+              src="/images/logo/logo_flush.webp"
               alt="Victor Mithamo"
               sx={{ width: 90, height: 'auto', display: 'block' }}
             />

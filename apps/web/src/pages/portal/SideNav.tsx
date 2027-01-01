@@ -152,7 +152,7 @@ export function SideNavPanel() {
       >
         <Box
           component="img"
-          src="/images/logo/logo_flush.png"
+          src="/images/logo/logo_flush.webp"
           alt="Victor Mithamo"
           className={logoAnim}
           sx={{
@@ -197,7 +197,7 @@ export function MobileNav() {
         <Stack direction="row" spacing={1.5} sx={{ alignItems: 'center', px: 1.5, py: 1.5 }}>
           <Box
             component="img"
-            src="/images/logo/logo_flush.png"
+            src="/images/logo/logo_flush.webp"
             alt="Victor Mithamo"
             sx={{ height: 40, width: 'auto', objectFit: 'contain' }}
           />

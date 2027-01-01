@@ -49,7 +49,7 @@ const Header: FC = () => {
   const toggleDrawer = (open: boolean) => () => setIsDrawerOpen(open);
 
   return (
-    <AppBar position="sticky" elevation={0}>
+    <AppBar position="fixed" elevation={0}>
       <Container maxWidth="lg">
         <Toolbar disableGutters sx={{ display: 'flex', justifyContent: 'space-between', py: 1 }}>
           {/* Brand — logo image links back to the homepage */}

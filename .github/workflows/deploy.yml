@@ -58,6 +58,7 @@ jobs:
           NEXT_PUBLIC_CALENDLY_URL: ${{ vars.NEXT_PUBLIC_CALENDLY_URL }}
           WEB_PORT: ${{ vars.WEB_PORT }}
           INACTIVITY_TIMEOUT_MS: ${{ vars.INACTIVITY_TIMEOUT_MS }}
+          TYPEORM_LOGGING: ${{ vars.TYPEORM_LOGGING }}
         run: |
           missing=()
           for name in TARGET_SERVER_HOST TARGET_SERVER_USER SSH_PRIVATE_KEY \
@@ -66,7 +67,7 @@ jobs:
             RUSTFS_ACCESS_KEY RUSTFS_SECRET_KEY RUSTFS_BUCKET RUSTFS_PUBLIC_ENDPOINT \
             NEXT_PUBLIC_SITE_URL ADMIN_EMAIL PORTFOLIO_OWNER_EMAIL \
             BREVO_FROM_EMAIL BREVO_FROM_NAME DEV_TO_API_URL \
-            NEXT_PUBLIC_CALENDLY_URL WEB_PORT INACTIVITY_TIMEOUT_MS; do
+            NEXT_PUBLIC_CALENDLY_URL WEB_PORT INACTIVITY_TIMEOUT_MS TYPEORM_LOGGING; do
             [ -z "${!name}" ] && missing+=("$name")
           done
           if [ ${#missing[@]} -gt 0 ]; then
@@ -172,6 +173,7 @@ jobs:
       RUSTFS_BUCKET: ${{ secrets.RUSTFS_BUCKET }}
       NEXT_PUBLIC_CALENDLY_URL: ${{ vars.NEXT_PUBLIC_CALENDLY_URL }}
       INACTIVITY_TIMEOUT_MS: ${{ vars.INACTIVITY_TIMEOUT_MS }}
+      TYPEORM_LOGGING: ${{ vars.TYPEORM_LOGGING }}
     steps:
       - uses: webfactory/ssh-agent@v0.9.0
         with:
@@ -252,6 +254,7 @@ jobs:
             export RUSTFS_BUCKET='$RUSTFS_BUCKET'
             export NEXT_PUBLIC_CALENDLY_URL='$NEXT_PUBLIC_CALENDLY_URL'
             export INACTIVITY_TIMEOUT_MS='$INACTIVITY_TIMEOUT_MS'
+            export TYPEORM_LOGGING='$TYPEORM_LOGGING'
 
             envsubst < .env.example > .env
             envsubst < docker-compose.template.yml > docker-compose.yml
@@ -309,6 +312,7 @@ jobs:
       RUSTFS_BUCKET: ${{ secrets.RUSTFS_BUCKET }}
       NEXT_PUBLIC_CALENDLY_URL: ${{ vars.NEXT_PUBLIC_CALENDLY_URL }}
       INACTIVITY_TIMEOUT_MS: ${{ vars.INACTIVITY_TIMEOUT_MS }}
+      TYPEORM_LOGGING: ${{ vars.TYPEORM_LOGGING }}
     steps:
       - uses: webfactory/ssh-agent@v0.9.0
         with:
@@ -357,6 +361,7 @@ jobs:
             export RUSTFS_BUCKET='$RUSTFS_BUCKET'
             export NEXT_PUBLIC_CALENDLY_URL='$NEXT_PUBLIC_CALENDLY_URL'
             export INACTIVITY_TIMEOUT_MS='$INACTIVITY_TIMEOUT_MS'
+            export TYPEORM_LOGGING='$TYPEORM_LOGGING'
 
             envsubst < .env.example > .env
             envsubst < docker-compose.template.yml > docker-compose.yml

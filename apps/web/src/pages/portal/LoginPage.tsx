@@ -123,6 +123,21 @@ const PortalLoginPage: FC = () => {
               </Stack>
             ))}
           </Stack>
+          <Box
+            component="img"
+            src="/images/programmer.png"
+            alt="Portfolio admin workspace"
+            sx={{
+              width: '100%',
+              maxWidth: 520,
+              maxHeight: 320,
+              objectFit: 'cover',
+              borderRadius: '12px',
+              border: '1px solid',
+              borderColor: 'divider',
+              display: 'block',
+            }}
+          />
         </Stack>
 
         <Typography variant="caption" sx={{ color: 'text.secondary', position: 'relative', zIndex: 1 }}>

@@ -89,7 +89,7 @@ export class ThreadsController {
               'New reply on contact thread',
               `<p><strong>${esc(msg.firstName)} ${esc(msg.lastName)}</strong> replied:</p>
                <p style="white-space:pre-wrap;background:#f6f6f6;padding:16px;border-radius:8px;">${esc(reply)}</p>
-               <p><a href="${siteUrl}/portal/messages" style="color:#d140de;font-weight:600;">View in portal →</a></p>`,
+               <p><a href="${siteUrl}/portal/messages" style="color:#d4af37;font-weight:600;">View in portal →</a></p>`,
             ),
           );
         } else {
@@ -102,7 +102,7 @@ export class ThreadsController {
               `<p>Hi ${esc(msg.firstName)},</p>
                <p><strong>Victor replied:</strong></p>
                <p style="white-space:pre-wrap;background:#f6f6f6;padding:16px;border-radius:8px;">${esc(reply)}</p>
-               <p><a href="${threadUrl}" style="display:inline-block;background:#d140de;color:#fff;padding:12px 24px;border-radius:8px;text-decoration:none;font-weight:600;">View full conversation</a></p>`,
+               <p><a href="${threadUrl}" style="display:inline-block;background:#d4af37;color:#fff;padding:12px 24px;border-radius:8px;text-decoration:none;font-weight:600;">View full conversation</a></p>`,
             ),
           );
         }

@@ -53,32 +53,48 @@ async function ensureBlogPostsPopulated() {
   }
 }
 
-/** Fetch cached articles, newest first. `limit`/`skip` for pagination. */
+/** Fetch articles live from dev.to; falls back to the Postgres cache. */
+async function getLiveOrCached(opts: { limit?: number; skip?: number } = {}): Promise<DevToArticle[]> {
+  const live = await fetchDevToArticles();
+  if (live.length > 0) {
+    const sorted = live.sort((a, b) => (b.published_at || '').localeCompare(a.published_at || ''));
+    return sorted.slice(opts.skip ?? 0, (opts.skip ?? 0) + (opts.limit ?? sorted.length));
+  }
+  // dev.to unreachable — serve the last synced cache
+  const dataSource = await connectDB();
+  const posts = await dataSource.getRepository(BlogPost).find({
+    order: { publishedAt: 'DESC' },
+    skip: opts.skip,
+    take: opts.limit,
+  });
+  return posts.map((post) => post.article as DevToArticle);
+}
+
+/** Fetch articles, newest first. `limit`/`skip` for pagination. */
 export async function getBlogPosts(opts: { limit?: number; skip?: number } = {}): Promise<DevToArticle[]> {
   try {
-    const dataSource = await connectDB();
-    await ensureBlogPostsPopulated();
-
-    const posts = await dataSource.getRepository(BlogPost).find({
-      order: { publishedAt: 'DESC' },
-      skip: opts.skip,
-      take: opts.limit,
-    });
-    return posts.map((post) => post.article as DevToArticle);
+    return await getLiveOrCached(opts);
   } catch (e) {
     console.error('getBlogPosts failed:', e);
     return [];
   }
 }
 
-/** Paginated page of cached articles for /posts. */
+/** Paginated page of articles for /posts — live dev.to first, cache fallback. */
 export async function getBlogPostsPage(
   page = 1,
 ): Promise<{ items: DevToArticle[]; total: number; totalPages: number }> {
   try {
+    const live = await fetchDevToArticles();
+    if (live.length > 0) {
+      const sorted = live.sort((a, b) => (b.published_at || '').localeCompare(a.published_at || ''));
+      const total = sorted.length;
+      const totalPages = Math.max(1, Math.ceil(total / PER_PAGE));
+      const safePage = Math.min(Math.max(1, page), totalPages);
+      return { items: sorted.slice((safePage - 1) * PER_PAGE, safePage * PER_PAGE), total, totalPages };
+    }
+    // dev.to unreachable — serve the last synced cache
     const dataSource = await connectDB();
-    await ensureBlogPostsPopulated();
-
     const blogRepo = dataSource.getRepository(BlogPost);
     const total = await blogRepo.count();
     const totalPages = Math.max(1, Math.ceil(total / PER_PAGE));

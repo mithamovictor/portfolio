@@ -101,7 +101,7 @@ export default function ThemeRegistry({ children }: { children: ReactNode }) {
               fontFamily: '"Poppins", system-ui, sans-serif',
               fontSize: '0.9rem',
             },
-            success: { iconTheme: { primary: '#d140de', secondary: '#fff' } },
+            success: { iconTheme: { primary: '#d4af37', secondary: '#fff' } },
             error: { iconTheme: { primary: '#cf2e2e', secondary: '#fff' } },
           }}
         />

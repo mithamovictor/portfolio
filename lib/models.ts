@@ -532,19 +532,26 @@ export async function seedIfEmpty(dataSource: DataSource) {
   const siteRepo = dataSource.getRepository(SiteContent);
 
   // Seed the default admin user exactly once — credentials come from
-  // ADMIN_EMAIL / ADMIN_PASSWORD in .env. No-op when any user exists.
-  if ((await userRepo.count()) === 0) {
-    const email = process.env.ADMIN_EMAIL;
-    const password = process.env.ADMIN_PASSWORD;
-    if (email && password) {
-      const bcrypt = (await import('bcryptjs')).default;
+  // ADMIN_EMAIL / ADMIN_PASSWORD in .env. Looks up by email (not table
+  // count) so the admin is inserted even if other users already exist,
+  // and the unique email constraint makes a concurrent double-insert fail
+  // safely on the second boot.
+  const email = process.env.ADMIN_EMAIL?.toLowerCase();
+  const password = process.env.ADMIN_PASSWORD;
+  if (email && password && !(await userRepo.findOne({ where: { email } }))) {
+    const bcrypt = (await import('bcryptjs')).default;
+    try {
       await userRepo.save(
         userRepo.create({
-          email: email.toLowerCase(),
+          email,
           name: 'Admin',
           passwordHash: await bcrypt.hash(password, 10),
         }),
       );
+    } catch (e) {
+      // Unique-constraint race (two instances booting together) — the row
+      // already exists, which is the desired end state.
+      console.error('[seed] admin user insert skipped:', e);
     }
   }
 
@@ -748,10 +755,16 @@ export async function seedIfEmpty(dataSource: DataSource) {
       },
     ];
     // Insert only projects missing from the table so existing databases
-    // pick up the recovered projects on next boot.
+    // pick up the recovered projects on next boot. Dedupe by title both
+    // against the DB and within `defaults` itself.
     const existing = await projectRepo.find({ select: { title: true } });
-    const existingTitles = new Set(existing.map((p) => p.title));
-    const missing = defaults.filter((d) => !existingTitles.has(d.title as string));
+    const seenTitles = new Set(existing.map((p) => p.title));
+    const missing = defaults.filter((d) => {
+      const title = d.title as string;
+      if (seenTitles.has(title)) return false;
+      seenTitles.add(title);
+      return true;
+    });
     if (missing.length > 0) {
       await projectRepo.save(
         projectRepo.create(

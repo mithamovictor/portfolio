@@ -5,6 +5,7 @@ import { logInfo } from '@portfolio/shared';
 import cookieParser from 'cookie-parser';
 import { AppModule } from './app.module';
 import { requestLogging } from './logging/request-logging';
+import { rateLimit } from './logging/rate-limit';
 import { HttpExceptionFilter } from './logging/http-exception.filter';
 
 async function bootstrap() {
@@ -12,6 +13,7 @@ async function bootstrap() {
   const app = await NestFactory.create(AppModule, { rawBody: true });
   app.setGlobalPrefix('api');
   app.use(cookieParser());
+  app.use(rateLimit);
   app.use(requestLogging);
   app.useGlobalFilters(new HttpExceptionFilter());
   // The SPA is served same-origin via the web proxy in production; CORS is

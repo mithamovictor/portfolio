@@ -31,6 +31,7 @@ const App: FC = () => (
       <Route path="/" element={<HomePage />} />
       <Route path="/projects" element={<ProjectsPage />} />
       <Route path="/posts" element={<PostsPage />} />
+      <Route path="/blogs" element={<Navigate to="/posts" replace />} />
       <Route path="/contact" element={<ContactPage />} />
       <Route path="/download" element={<DownloadPage />} />
       <Route path="/message/:token" element={<MessageThreadPage />} />

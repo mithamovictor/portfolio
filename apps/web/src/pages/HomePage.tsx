@@ -59,7 +59,7 @@ const HomePage: FC = () => {
       <Box
         component="section"
         className="dot-grid"
-        sx={{ py: { xs: 8, md: 12 }, borderTop: '1px solid', borderColor: 'divider' }}
+        sx={{ py: { xs: 6, md: 8 }, borderTop: '1px solid', borderColor: 'divider' }}
       >
         <Container maxWidth="lg">
           <SectionHeading
@@ -94,7 +94,7 @@ const HomePage: FC = () => {
       <Box className="section-divider" />
 
       {/* Latest blog posts (dev.to) */}
-      <Box component="section" sx={{ py: { xs: 8, md: 12 }, bgcolor: 'background.paper' }}>
+      <Box component="section" sx={{ py: { xs: 6, md: 8 }, bgcolor: 'background.paper' }}>
         <Container maxWidth="lg">
           <SectionHeading
             label="writing"
@@ -123,7 +123,7 @@ const HomePage: FC = () => {
       </Box>
 
       {/* Bottom CTA — book via Calendly */}
-      <Box component="section" sx={{ py: { xs: 8, md: 12 } }}>
+      <Box component="section" sx={{ py: { xs: 6, md: 8 } }}>
         <Container maxWidth="md">
           <Reveal>
             <Box

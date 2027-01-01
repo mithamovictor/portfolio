@@ -42,7 +42,7 @@ const ProjectsPage: FC = () => {
   const items = projects.slice((safePage - 1) * PER_PAGE, safePage * PER_PAGE);
 
   return (
-    <Box sx={{ py: { xs: 6, md: 10 } }}>
+    <Box sx={{ py: { xs: 4, md: 6 } }}>
       <Container maxWidth="lg">
         <SectionHeading
           label="work"

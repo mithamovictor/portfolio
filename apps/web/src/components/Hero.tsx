@@ -33,12 +33,12 @@ const Hero: FC = () => {
     <Box
       component="section"
       className="dot-grid"
-      sx={{ py: { xs: 8, sm: 12, lg: 16 }, minHeight: '100vh', display: 'flex', alignItems: 'center' }}
+      sx={{ py: { xs: 4, sm: 6, lg: 8 }, minHeight: '80vh', display: 'flex', alignItems: 'center' }}
     >
       <Container maxWidth="lg">
         <Grid container spacing={6} sx={{ alignItems: 'center' }}>
           <Grid size={{ xs: 12, lg: 8 }}>
-            <Stack spacing={3.5}>
+            <Stack spacing={2.5}>
               {/* Mono overline — developer-portfolio signature */}
               <Typography
                 variant="overline"
@@ -54,7 +54,7 @@ const Hero: FC = () => {
                 className="animate__animated animate__fadeInUp"
                 style={{ animationDelay: '0.25s' }}
                 sx={{
-                  fontSize: { xs: '2.4rem', sm: '3.4rem', lg: '4.2rem' },
+                  fontSize: { xs: '2rem', sm: '2.8rem', lg: '3.4rem' },
                   lineHeight: 1.08,
                   fontWeight: 800,
                   letterSpacing: '-2px',
@@ -67,7 +67,7 @@ const Hero: FC = () => {
                 color="text.secondary"
                 className="animate__animated animate__fadeInUp"
                 style={{ animationDelay: '0.4s' }}
-                sx={{ fontSize: '1.1rem', maxWidth: 620, lineHeight: 1.8 }}
+                sx={{ fontSize: '1rem', maxWidth: 620, lineHeight: 1.7 }}
               >
                 {content?.heroSubtitle ?? ''}
               </Typography>
@@ -78,7 +78,7 @@ const Hero: FC = () => {
                 spacing={2}
                 className="animate__animated animate__fadeInUp"
                 style={{ animationDelay: '0.55s' }}
-                sx={{ pt: 1.5 }}
+                sx={{ pt: 1 }}
               >
                 <NavButton
                   href="/contact"

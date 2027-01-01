@@ -113,3 +113,18 @@ body {
     'zero' 1;
   font-variant-ligatures: common-ligatures contextual;
 }
+
+/* Blog post body — never let images/code overflow the container */
+.post-body {
+  overflow-x: hidden;
+}
+.post-body img {
+  max-width: 100% !important;
+  height: auto !important;
+  display: block;
+}
+.post-body pre,
+.post-body .code-block {
+  max-width: 100%;
+  overflow-x: auto;
+}

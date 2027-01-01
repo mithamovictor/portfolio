@@ -134,10 +134,8 @@ export function renderEmail({
   <table role="presentation" width="100%" cellpadding="0" cellspacing="0" class="email-bg" style="background:${SURFACE};padding:32px 12px">
     <tr><td align="center">
       <table role="presentation" width="560" cellpadding="0" cellspacing="0" class="email-card" style="max-width:560px;width:100%;background:#FFFFFF;border:1px solid ${BORDER};border-radius:14px;overflow:hidden">
-        <tr><td align="center" class="email-header" style="padding:20px 32px;background:${INK}">
-          <span style="display:inline-block;background:#ffffff;border-radius:10px;padding:8px 16px">
-            <img src="${EMAIL_LOGO_CID_SRC}" alt="Mithamo Victor" width="140" style="display:block;max-width:140px;height:auto" />
-          </span>
+        <tr><td align="center" class="email-header" style="padding:24px 32px;background:${INK}">
+          <img src="${EMAIL_LOGO_CID_SRC}" alt="Mithamo Victor" width="160" style="display:block;margin:0 auto;max-width:160px;height:auto" />
         </td></tr>
         <tr><td style="padding:12px 36px 4px">
           <h1 class="email-ink" style="margin:0 0 14px;font-size:20px;color:${INK};font-weight:700">${escapeHtml(title)}</h1>

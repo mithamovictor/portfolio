@@ -1,0 +1,140 @@
+@import url('https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700;800&family=Roboto+Mono:wght@400;500;700&display=swap');
+
+html {
+  scroll-behavior: smooth;
+}
+
+/* Hide the browser scrollbar while keeping scroll functionality */
+html {
+  scrollbar-width: none; /* Firefox */
+  -ms-overflow-style: none; /* legacy Edge/IE */
+}
+html::-webkit-scrollbar,
+body::-webkit-scrollbar {
+  display: none; /* Chrome, Safari, Edge */
+  width: 0;
+  height: 0;
+}
+
+/* #root fills the viewport so vh-based layouts always fit */
+html,
+body,
+#root {
+  height: 100%;
+}
+#root {
+  display: flex;
+  flex-direction: column;
+}
+
+body {
+  /* MUI CssBaseline handles the themed background; this is the pre-hydration fallback */
+  background-color: #f6f6f6;
+  transition: background-color 0.25s ease;
+}
+
+/* Dark mode — ThemeRegistry sets data-theme on <html> */
+[data-theme='dark'] body {
+  background-color: #0e1021;
+}
+
+/* Subtle dot-grid texture used behind hero / section dividers (tamalsen-style) */
+.dot-grid {
+  background-image: radial-gradient(rgba(14, 14, 14, 0.08) 1px, transparent 1px);
+  background-size: 24px 24px;
+}
+[data-theme='dark'] .dot-grid {
+  background-image: radial-gradient(rgba(255, 255, 255, 0.07) 1px, transparent 1px);
+}
+
+/* Thin gradient divider between sections */
+.section-divider {
+  height: 1px;
+  background: linear-gradient(90deg, transparent, #c4c4c4, transparent);
+}
+[data-theme='dark'] .section-divider {
+  background: linear-gradient(90deg, transparent, #333a66, transparent);
+}
+
+/* Blinking underscore caret for the terminal typewriters */
+.term-caret {
+  display: inline-block;
+  width: 0.55em;
+  height: 2px;
+  margin-left: 2px;
+  background: currentColor;
+  vertical-align: baseline;
+  animation: term-blink 1s step-end infinite;
+}
+@keyframes term-blink {
+  50% {
+    opacity: 0;
+  }
+}
+
+/* ── Victor Mono — self-hosted coding font (ligatures + italics) ── */
+@font-face {
+  font-family: 'Victor Mono';
+  src: url('/fonts/VictorMono-Regular.woff2') format('woff2');
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Victor Mono';
+  src: url('/fonts/VictorMono-Italic.woff2') format('woff2');
+  font-weight: 400;
+  font-style: italic;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Victor Mono';
+  src: url('/fonts/VictorMono-Bold.woff2') format('woff2');
+  font-weight: 700;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Victor Mono';
+  src: url('/fonts/VictorMono-BoldItalic.woff2') format('woff2');
+  font-weight: 700;
+  font-style: italic;
+  font-display: swap;
+}
+
+/* Code snippets — Victor Mono with ligatures enabled */
+.code-block,
+.code-block code,
+.code-block pre {
+  font-family: 'Victor Mono', 'Roboto Mono', monospace !important;
+  font-feature-settings:
+    'calt' 1,
+    'liga' 1,
+    'zero' 1;
+  font-variant-ligatures: common-ligatures contextual;
+}
+
+/* Blog post body — never let images/code overflow the container */
+.post-body {
+  overflow-x: hidden;
+}
+.post-body img {
+  max-width: 100% !important;
+  height: auto !important;
+  display: block;
+}
+.post-body pre,
+.post-body .code-block {
+  max-width: 100%;
+  overflow-x: auto;
+}
+
+/* Buy Me a Coffee widget — cap image at 100px */
+#bmc-wbtn img,
+.bmc-btn img,
+iframe[src*='buymeacoffee'] img {
+  max-width: 100px !important;
+  max-height: 100px !important;
+  width: auto !important;
+  height: auto !important;
+}

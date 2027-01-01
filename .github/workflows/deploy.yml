@@ -1,444 +1,387 @@
-name: Deploy Portfolio
+name: Deploy
 
 on:
   push:
-    branches: [main]
+    branches: [main, dev]
+  pull_request:
+    branches: [dev]
+  workflow_dispatch:
+
+concurrency:
+  group: deploy-${{ github.ref }}
+  cancel-in-progress: true
 
 env:
-  REGISTRY: ghcr.io
-  IMAGE_NAME: ${{ github.repository }}
-  PNPM_VERSION: 11.29.1
   NODE_VERSION: 26.15.0
+  PNPM_VERSION: 11.29.1
+  DEPLOY_PATH: ${{ vars.DEPLOY_PATH || format('/home/vic/{0}', github.event.repository.name) }}
 
 jobs:
-  validate-secrets:
+  verify:
+    name: Verify secrets and vars
     runs-on: ubuntu-latest
-
     steps:
-      - name: 🔐 Validate required secrets and variables
+      - uses: actions/checkout@v4
+      - name: Enforce toolchain versions
         run: |
-          MISSING_ITEMS=()
-
-          # Required secrets
-          for s in JWT_SECRET ADMIN_PASSWORD DEV_TO_API_KEY BREVO_API_KEY PAYSTACK_SECRET_KEY MONGONAUT_AUTH_SECRET MONGO_PASSWORD S3_ACCESS_KEY S3_SECRET_KEY; do
-            if [ -z "${!s}" ]; then
-              MISSING_ITEMS+=("$s (secret)")
-            fi
-          done
-
-          # Required variables
-          for v in NEXT_PUBLIC_SITE_URL DEV_TO_API_URL ADMIN_EMAIL PORTFOLIO_OWNER_EMAIL BREVO_FROM_EMAIL BREVO_FROM_NAME NEXT_PUBLIC_CALENDLY_URL MONGO_USER MONGO_DB S3_BUCKET S3_REGION; do
-            if [ -z "${!v}" ]; then
-              MISSING_ITEMS+=("$v (variable)")
-            fi
-          done
-
-          if [ ${#MISSING_ITEMS[@]} -gt 0 ]; then
-            echo "❌ Missing required secrets/variables:"
-            printf '%s\n' "${MISSING_ITEMS[@]}"
-            echo ""
-            echo "📝 Set them in GitHub → Settings → Secrets and Variables → Actions"
+          expected_pnpm=$(node -p "require('./package.json').packageManager.split('@')[1]")
+          if [ "$expected_pnpm" != "$PNPM_VERSION" ]; then
+            echo "::error::PNPM_VERSION ($PNPM_VERSION) does not match packageManager ($expected_pnpm)"
             exit 1
           fi
-
-          echo "✅ All required secrets and variables are configured"
+          echo "Toolchain OK — node $NODE_VERSION, pnpm $PNPM_VERSION"
+      - name: Check required configuration
         env:
+          TARGET_SERVER_HOST: ${{ secrets.TARGET_SERVER_HOST }}
+          TARGET_SERVER_USER: ${{ secrets.TARGET_SERVER_USER }}
+          SSH_PRIVATE_KEY: ${{ secrets.SSH_PRIVATE_KEY }}
+          POSTGRES_HOST: ${{ secrets.POSTGRES_HOST }}
+          POSTGRES_PORT: ${{ secrets.POSTGRES_PORT }}
+          POSTGRES_USER: ${{ secrets.POSTGRES_USER }}
+          POSTGRES_PASSWORD: ${{ secrets.POSTGRES_PASSWORD }}
+          POSTGRES_DB: ${{ secrets.POSTGRES_DB }}
           JWT_SECRET: ${{ secrets.JWT_SECRET }}
           ADMIN_PASSWORD: ${{ secrets.ADMIN_PASSWORD }}
-          DEV_TO_API_KEY: ${{ secrets.DEV_TO_API_KEY }}
           BREVO_API_KEY: ${{ secrets.BREVO_API_KEY }}
+          DEV_TO_API_KEY: ${{ secrets.DEV_TO_API_KEY }}
           PAYSTACK_SECRET_KEY: ${{ secrets.PAYSTACK_SECRET_KEY }}
-          MONGONAUT_AUTH_SECRET: ${{ secrets.MONGONAUT_AUTH_SECRET }}
-          MONGO_PASSWORD: ${{ secrets.MONGO_PASSWORD }}
-          S3_ACCESS_KEY: ${{ secrets.S3_ACCESS_KEY }}
-          S3_SECRET_KEY: ${{ secrets.S3_SECRET_KEY }}
+          RUSTFS_ACCESS_KEY: ${{ secrets.RUSTFS_ACCESS_KEY }}
+          RUSTFS_SECRET_KEY: ${{ secrets.RUSTFS_SECRET_KEY }}
+          RUSTFS_BUCKET: ${{ secrets.RUSTFS_BUCKET }}
           NEXT_PUBLIC_SITE_URL: ${{ vars.NEXT_PUBLIC_SITE_URL }}
-          DEV_TO_API_URL: ${{ vars.DEV_TO_API_URL }}
           ADMIN_EMAIL: ${{ vars.ADMIN_EMAIL }}
           PORTFOLIO_OWNER_EMAIL: ${{ vars.PORTFOLIO_OWNER_EMAIL }}
           BREVO_FROM_EMAIL: ${{ vars.BREVO_FROM_EMAIL }}
           BREVO_FROM_NAME: ${{ vars.BREVO_FROM_NAME }}
+          DEV_TO_API_URL: ${{ vars.DEV_TO_API_URL }}
+          DEV_TO_USERNAME: ${{ secrets.DEV_TO_USERNAME }}
+          RUSTFS_S3_ENDPOINT: ${{ secrets.RUSTFS_S3_ENDPOINT }}
           NEXT_PUBLIC_CALENDLY_URL: ${{ vars.NEXT_PUBLIC_CALENDLY_URL }}
-          MONGO_USER: ${{ vars.MONGO_USER }}
-          MONGO_DB: ${{ vars.MONGO_DB }}
-          S3_BUCKET: ${{ vars.S3_BUCKET }}
-          S3_REGION: ${{ vars.S3_REGION }}
+          WEB_PORT: ${{ secrets.WEB_PORT }}
+          INACTIVITY_TIMEOUT_MS: ${{ vars.INACTIVITY_TIMEOUT_MS }}
+          TYPEORM_LOGGING: ${{ vars.TYPEORM_LOGGING }}
+        run: |
+          missing=()
+          for name in TARGET_SERVER_HOST TARGET_SERVER_USER SSH_PRIVATE_KEY \
+            POSTGRES_HOST POSTGRES_PORT POSTGRES_USER POSTGRES_PASSWORD POSTGRES_DB \
+            JWT_SECRET ADMIN_PASSWORD BREVO_API_KEY DEV_TO_API_KEY PAYSTACK_SECRET_KEY \
+            RUSTFS_ACCESS_KEY RUSTFS_SECRET_KEY RUSTFS_BUCKET \
+            NEXT_PUBLIC_SITE_URL ADMIN_EMAIL PORTFOLIO_OWNER_EMAIL \
+            BREVO_FROM_EMAIL BREVO_FROM_NAME DEV_TO_API_URL DEV_TO_USERNAME RUSTFS_S3_ENDPOINT \
+            NEXT_PUBLIC_CALENDLY_URL WEB_PORT INACTIVITY_TIMEOUT_MS TYPEORM_LOGGING; do
+            [ -z "${!name}" ] && missing+=("$name")
+          done
+          if [ ${#missing[@]} -gt 0 ]; then
+            echo "::error::Missing required secrets/vars: ${missing[*]}"
+            exit 1
+          fi
+          echo "All required secrets and vars are present."
 
-  code-security:
-    needs: validate-secrets
+  security:
+    name: Security validation
+    needs: verify
     runs-on: ubuntu-latest
-    permissions:
-      contents: read
-      security-events: write
-      actions: read
-
     steps:
-      - name: 📥 Checkout code
-        uses: actions/checkout@v4
-
-      - name: 📦 Setup pnpm
-        uses: pnpm/action-setup@v4
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
         with:
           version: ${{ env.PNPM_VERSION }}
-          run_install: false
-
-      - name: ⚡ Setup Node.js
-        uses: actions/setup-node@v4
+      - uses: actions/setup-node@v4
         with:
           node-version: ${{ env.NODE_VERSION }}
-          cache: 'pnpm'
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Dependency audit
+        run: pnpm audit --audit-level=high
+      - run: pnpm --filter @portfolio/shared build
+      - run: pnpm typecheck
 
-      - name: 📥 Install dependencies
-        run: pnpm install --frozen-lockfile
-
-      - name: 🔒 Run security audit
-        env:
-          GITHUB_REF_NAME: ${{ github.ref_name }}
-        run: |
-          if [[ "$GITHUB_REF_NAME" == "dev" ]] || [[ "$GITHUB_REF_NAME" == "staging" ]]; then
-            pnpm audit --audit-level=low || true
-          else
-            pnpm audit --audit-level=high
-          fi
-
-      - name: 🔍 Run Semgrep security scan
-        uses: returntocorp/semgrep-action@v1
-        with:
-          config: p/ci
-
-      - name: 🔐 Run Trivy vulnerability scan (filesystem)
-        uses: aquasecurity/trivy-action@master
+  trivy:
+    name: Trivy scan
+    needs: verify
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Trivy filesystem scan
+        uses: aquasecurity/trivy-action@v0.36.0
         with:
           scan-type: 'fs'
           scan-ref: '.'
-          format: 'table'
-          severity: 'CRITICAL,HIGH,MEDIUM,LOW,UNKNOWN'
-          exit-code: '0'
+          scanners: 'vuln,secret,misconfig'
+          severity: 'CRITICAL,HIGH'
+          exit-code: '1'
+
+  semgrep:
+    name: Semgrep scan
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Semgrep scan
+        run: pipx run semgrep scan --config p/default --severity ERROR --error --metrics=off
+
+  gitleaks:
+    name: Secret leak scan
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: gitleaks/gitleaks-action@v2
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
   build:
-    needs: validate-secrets
+    name: Build
+    needs: [security, trivy, gitleaks]
     runs-on: ubuntu-latest
-    permissions:
-      contents: read
-      packages: write
-
     steps:
       - uses: actions/checkout@v4
-
-      - name: 🔐 Login to GitHub Container Registry
-        uses: docker/login-action@v3
+      - uses: pnpm/action-setup@v4
         with:
-          registry: ${{ env.REGISTRY }}
-          username: ${{ github.actor }}
-          password: ${{ secrets.GITHUB_TOKEN }}
-
-      - name: 🔧 Set up Docker Buildx
-        uses: docker/setup-buildx-action@v3
-
-      - name: 🏗️ Build and push Docker image
-        uses: docker/build-push-action@v5
+          version: ${{ env.PNPM_VERSION }}
+      - uses: actions/setup-node@v4
         with:
-          context: .
-          push: true
-          tags: ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}:${{ github.sha }},${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}:latest
-          cache-from: type=registry,ref=${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}:buildcache
-          cache-to: type=registry,ref=${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}:buildcache,mode=max
-
-      - name: 🔐 Run Trivy scan on Docker image
-        uses: aquasecurity/trivy-action@master
-        with:
-          image-ref: ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}:${{ github.sha }}
-          format: 'table'
-          severity: 'CRITICAL,HIGH'
-          exit-code: '0'
-          scanners: 'vuln'
+          node-version: ${{ env.NODE_VERSION }}
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm build
+      - name: Build Docker images (smoke test)
+        env:
+          IMAGE_TAG: ${{ github.sha }}
+        run: |
+          docker build -f apps/api/Dockerfile -t "portfolio-api:$IMAGE_TAG" .
+          docker build -f apps/web/Dockerfile -t "portfolio-web:$IMAGE_TAG" .
 
   deploy:
-    needs: [code-security, build]
-    runs-on: [self-hosted, alma9]
-    permissions:
-      contents: read
-      packages: read
-
+    name: Deploy to server
+    needs: build
+    # Only main deploys — dev/PR runs stop after the build job.
+    if: github.ref_name == 'main' && github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
     outputs:
-      prev_image: ${{ steps.previous-state.outputs.prev_image }}
-
-    concurrency:
-      group: deploy-portfolio-${{ github.ref_name }}
-      cancel-in-progress: false
-
+      prev_sha: ${{ steps.prev.outputs.sha }}
+    env:
+      TARGET_SERVER_HOST: ${{ secrets.TARGET_SERVER_HOST }}
+      TARGET_SERVER_USER: ${{ secrets.TARGET_SERVER_USER }}
+      POSTGRES_HOST: ${{ secrets.POSTGRES_HOST }}
+      POSTGRES_PORT: ${{ secrets.POSTGRES_PORT }}
+      POSTGRES_USER: ${{ secrets.POSTGRES_USER }}
+      POSTGRES_PASSWORD: ${{ secrets.POSTGRES_PASSWORD }}
+      POSTGRES_DB: ${{ secrets.POSTGRES_DB }}
+      NEXT_PUBLIC_SITE_URL: ${{ vars.NEXT_PUBLIC_SITE_URL }}
+      WEB_PORT: ${{ secrets.WEB_PORT }}
+      JWT_SECRET: ${{ secrets.JWT_SECRET }}
+      ADMIN_EMAIL: ${{ vars.ADMIN_EMAIL }}
+      ADMIN_PASSWORD: ${{ secrets.ADMIN_PASSWORD }}
+      PORTFOLIO_OWNER_EMAIL: ${{ vars.PORTFOLIO_OWNER_EMAIL }}
+      BREVO_API_KEY: ${{ secrets.BREVO_API_KEY }}
+      BREVO_FROM_EMAIL: ${{ vars.BREVO_FROM_EMAIL }}
+      BREVO_FROM_NAME: ${{ vars.BREVO_FROM_NAME }}
+      DEV_TO_API_URL: ${{ vars.DEV_TO_API_URL }}
+      DEV_TO_USERNAME: ${{ secrets.DEV_TO_USERNAME }}
+      RUSTFS_S3_ENDPOINT: ${{ secrets.RUSTFS_S3_ENDPOINT }}
+      DEV_TO_API_KEY: ${{ secrets.DEV_TO_API_KEY }}
+      PAYSTACK_SECRET_KEY: ${{ secrets.PAYSTACK_SECRET_KEY }}
+      RUSTFS_ACCESS_KEY: ${{ secrets.RUSTFS_ACCESS_KEY }}
+      RUSTFS_SECRET_KEY: ${{ secrets.RUSTFS_SECRET_KEY }}
+      RUSTFS_BUCKET: ${{ secrets.RUSTFS_BUCKET }}
+      NEXT_PUBLIC_CALENDLY_URL: ${{ vars.NEXT_PUBLIC_CALENDLY_URL }}
+      INACTIVITY_TIMEOUT_MS: ${{ vars.INACTIVITY_TIMEOUT_MS }}
+      TYPEORM_LOGGING: ${{ vars.TYPEORM_LOGGING }}
     steps:
-      - uses: actions/checkout@v4
-
-      - name: 🔐 Login to GitHub Container Registry
-        uses: docker/login-action@v3
+      - uses: webfactory/ssh-agent@v0.9.0
         with:
-          registry: ${{ env.REGISTRY }}
-          username: ${{ github.actor }}
-          password: ${{ secrets.GITHUB_TOKEN }}
-
-      - name: 📄 Materialize compose + env from templates
+          ssh-private-key: ${{ secrets.SSH_PRIVATE_KEY }}
+      - name: Clone or update project on server
         env:
-          WEB_IMAGE: ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}:${{ github.sha }}
-          WEB_PORT: ${{ vars.WEB_PORT }}
-          MONGONAUT_PORT: ${{ vars.MONGONAUT_PORT }}
-          RUSTFS_CONSOLE_PORT: ${{ vars.RUSTFS_CONSOLE_PORT }}
-          NEXT_PUBLIC_SITE_URL: ${{ vars.NEXT_PUBLIC_SITE_URL }}
-          MONGO_USER: ${{ vars.MONGO_USER }}
-          MONGO_PASSWORD: ${{ secrets.MONGO_PASSWORD }}
-          MONGO_DB: ${{ vars.MONGO_DB }}
-          JWT_SECRET: ${{ secrets.JWT_SECRET }}
-          ADMIN_EMAIL: ${{ vars.ADMIN_EMAIL }}
-          ADMIN_PASSWORD: ${{ secrets.ADMIN_PASSWORD }}
-          PORTFOLIO_OWNER_EMAIL: ${{ vars.PORTFOLIO_OWNER_EMAIL }}
-          BREVO_API_KEY: ${{ secrets.BREVO_API_KEY }}
-          BREVO_FROM_EMAIL: ${{ vars.BREVO_FROM_EMAIL }}
-          BREVO_FROM_NAME: ${{ vars.BREVO_FROM_NAME }}
-          DEV_TO_API_URL: ${{ vars.DEV_TO_API_URL }}
-          DEV_TO_API_KEY: ${{ secrets.DEV_TO_API_KEY }}
-          PAYSTACK_SECRET_KEY: ${{ secrets.PAYSTACK_SECRET_KEY }}
-          S3_ACCESS_KEY: ${{ secrets.S3_ACCESS_KEY }}
-          S3_SECRET_KEY: ${{ secrets.S3_SECRET_KEY }}
-          S3_BUCKET: ${{ vars.S3_BUCKET }}
-          S3_REGION: ${{ vars.S3_REGION }}
-          NEXT_PUBLIC_CALENDLY_URL: ${{ vars.NEXT_PUBLIC_CALENDLY_URL }}
-          INACTIVITY_TIMEOUT_MS: ${{ vars.INACTIVITY_TIMEOUT_MS }}
-          MONGONAUT_AUTH_SECRET: ${{ secrets.MONGONAUT_AUTH_SECRET }}
+          REF_NAME: ${{ github.ref_name }}
+          REPO: ${{ github.repository }}
         run: |
-          set -euo pipefail
-
-          # Defaults for optional variables
-          WEB_PORT="${WEB_PORT:-3100}"
-          MONGONAUT_PORT="${MONGONAUT_PORT:-8082}"
-          RUSTFS_CONSOLE_PORT="${RUSTFS_CONSOLE_PORT:-9100}"
-          INACTIVITY_TIMEOUT_MS="${INACTIVITY_TIMEOUT_MS:-60000}"
-
-          cp docker-compose.example.yml docker-compose.yml
-          cp .env.example .env
-
-          # Substitute every __PLACEHOLDER__ in both files
-          declare -A SUBS=(
-            [__WEB_IMAGE__]="$WEB_IMAGE"
-            [__WEB_PORT__]="$WEB_PORT"
-            [__MONGONAUT_PORT__]="$MONGONAUT_PORT"
-            [__RUSTFS_CONSOLE_PORT__]="$RUSTFS_CONSOLE_PORT"
-            [__NEXT_PUBLIC_SITE_URL__]="$NEXT_PUBLIC_SITE_URL"
-            [__MONGO_USER__]="$MONGO_USER"
-            [__MONGO_PASSWORD__]="$MONGO_PASSWORD"
-            [__MONGO_DB__]="$MONGO_DB"
-            [__JWT_SECRET__]="$JWT_SECRET"
-            [__ADMIN_EMAIL__]="$ADMIN_EMAIL"
-            [__ADMIN_PASSWORD__]="$ADMIN_PASSWORD"
-            [__PORTFOLIO_OWNER_EMAIL__]="$PORTFOLIO_OWNER_EMAIL"
-            [__BREVO_API_KEY__]="$BREVO_API_KEY"
-            [__BREVO_FROM_EMAIL__]="$BREVO_FROM_EMAIL"
-            [__BREVO_FROM_NAME__]="$BREVO_FROM_NAME"
-            [__DEV_TO_API_URL__]="$DEV_TO_API_URL"
-            [__DEV_TO_API_KEY__]="$DEV_TO_API_KEY"
-            [__PAYSTACK_SECRET_KEY__]="$PAYSTACK_SECRET_KEY"
-            [__S3_ACCESS_KEY__]="$S3_ACCESS_KEY"
-            [__S3_SECRET_KEY__]="$S3_SECRET_KEY"
-            [__S3_BUCKET__]="$S3_BUCKET"
-            [__S3_REGION__]="$S3_REGION"
-            [__NEXT_PUBLIC_CALENDLY_URL__]="$NEXT_PUBLIC_CALENDLY_URL"
-            [__INACTIVITY_TIMEOUT_MS__]="$INACTIVITY_TIMEOUT_MS"
-            [__MONGONAUT_AUTH_SECRET__]="$MONGONAUT_AUTH_SECRET"
-          )
-
-          # Replace placeholders via bash string substitution — values may
-          # contain sed/regex metacharacters (& | / \) so no sed is used.
-          # NOTE: the replacement must stay unquoted — quotes would be
-          # inserted literally into the output.
-          replace_placeholders() {
-            local f="$1" k line tmp
-            tmp=$(mktemp)
-            while IFS= read -r line || [ -n "$line" ]; do
-              for k in "${!SUBS[@]}"; do
-                line="${line//"$k"/${SUBS[$k]}}"
-              done
-              printf '%s\n' "$line"
-            done < "$f" > "$tmp"
-            cat "$tmp" > "$f" && rm -f "$tmp"
-          }
-
-          for f in docker-compose.yml .env; do
-            replace_placeholders "$f"
-          done
-
-          # Fail loudly if any placeholder survived substitution
-          # (comment lines are ignored — they mention __PLACEHOLDER__ literally)
-          if grep -vE '^[[:space:]]*#' docker-compose.yml .env | grep -oE '__[A-Z0-9_]+__' | sort -u | grep .; then
-            echo "❌ Unsubstituted placeholders remain:"
-            grep -vE '^[[:space:]]*#' docker-compose.yml .env | grep -oE '__[A-Z0-9_]+__' | sort -u
-            exit 1
-          fi
-
-          docker compose config -q
-          echo "✅ docker-compose.yml and .env materialized"
-
-      - name: 💾 Save current web image
-        id: previous-state
-        continue-on-error: true
-        run: |
-          PREV=$(docker inspect pf_web --format '{{.Config.Image}}' 2>/dev/null || true)
-          echo "prev_image=$PREV" >> "$GITHUB_OUTPUT"
-          if [ -n "$PREV" ]; then
-            echo "Previous web image: $PREV"
-          else
-            echo "No previous deployment found (first deploy)"
-          fi
-
-      - name: 📥 Pull images
-        run: docker compose pull
-
-      - name: 🚀 Deploy with docker compose
-        run: docker compose up -d
-
-      - name: 📊 Deployment summary
-        env:
-          WEB_IMAGE: ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}:${{ github.sha }}
-          WEB_PORT: ${{ vars.WEB_PORT }}
-        run: |
-          {
-            echo "## 🚀 Portfolio Deployment"
-            echo ""
-            echo "- **Image**: $WEB_IMAGE"
-            echo "- **Compose services**: web, mongo, mongonaut, rustfs, storage-init"
-            echo "- **App URL**: http://localhost:${WEB_PORT:-3100}"
-          } >> "$GITHUB_STEP_SUMMARY"
-
-  verify:
-    needs: deploy
-    runs-on: [self-hosted, alma9]
-
-    steps:
-      - name: ✅ Health check
-        env:
-          WEB_PORT: ${{ vars.WEB_PORT }}
-        run: |
-          PORT="${WEB_PORT:-3100}"
-          echo "Checking http://localhost:$PORT"
-          for i in $(seq 1 30); do
-            if curl -fsS --connect-timeout 5 "http://localhost:$PORT/" > /dev/null 2>&1; then
-              echo "✅ Application is healthy"
-              exit 0
+          ssh -o StrictHostKeyChecking=no $TARGET_SERVER_USER@$TARGET_SERVER_HOST "
+            if [ ! -d '$DEPLOY_PATH/.git' ]; then
+              echo 'Project not found. Cloning...'
+              mkdir -p '$DEPLOY_PATH'
+              GIT_SSH_COMMAND='ssh -i ~/.ssh/id_rsa -o IdentitiesOnly=yes' \
+              git clone --branch "$REF_NAME" git@github.com:"$REPO".git '$DEPLOY_PATH'
+            else
+              echo 'Project exists. Fetching latest...'
+              cd '$DEPLOY_PATH'
+              GIT_SSH_COMMAND='ssh -i ~/.ssh/id_rsa -o IdentitiesOnly=yes' \
+              git fetch origin
             fi
-            echo "Attempt $i failed — retrying in 10s..."
-            sleep 10
-          done
-          echo "❌ Application unreachable after 300s"
-          docker ps --filter name=pf_ --format 'table {{.Names}}\t{{.Status}}\t{{.Ports}}'
-          exit 1
+          "
+      - name: Record currently deployed revision
+        id: prev
+        run: |
+          sha=$(ssh -o StrictHostKeyChecking=no $TARGET_SERVER_USER@$TARGET_SERVER_HOST "cd '$DEPLOY_PATH' && git rev-parse HEAD")
+          echo "sha=$sha" >> "$GITHUB_OUTPUT"
+      - name: Render env files on server
+        env:
+          REF_NAME: ${{ github.ref_name }}
+        run: |
+          ssh -o StrictHostKeyChecking=no $TARGET_SERVER_USER@$TARGET_SERVER_HOST "
+            set -e
+            cd '$DEPLOY_PATH'
 
-      - name: 📋 Container status
-        if: success()
-        run: docker ps --filter name=pf_ --format 'table {{.Names}}\t{{.Status}}\t{{.Ports}}'
+            git checkout -B "$REF_NAME" origin/"$REF_NAME"
+            git pull origin "$REF_NAME"
+
+            if ! command -v envsubst >/dev/null 2>&1; then
+              echo 'Installing gettext (envsubst)'
+              if command -v dnf >/dev/null 2>&1; then
+                sudo dnf install -y gettext
+              elif command -v yum >/dev/null 2>&1; then
+                sudo yum install -y gettext
+              elif command -v apt-get >/dev/null 2>&1; then
+                sudo apt-get update -y && sudo apt-get install -y gettext-base
+              else
+                echo 'ERROR: Could not install envsubst. Install gettext manually.'
+                exit 1
+              fi
+            fi
+
+            if ! docker compose version >/dev/null 2>&1; then
+              echo 'ERROR: docker compose plugin not found on server.'
+              exit 1
+            fi
+
+            export POSTGRES_HOST='$POSTGRES_HOST'
+            export POSTGRES_PORT='$POSTGRES_PORT'
+            export POSTGRES_USER='$POSTGRES_USER'
+            export POSTGRES_PASSWORD='$POSTGRES_PASSWORD'
+            export POSTGRES_DB='$POSTGRES_DB'
+            export NEXT_PUBLIC_SITE_URL='$NEXT_PUBLIC_SITE_URL'
+            export WEB_PORT='$WEB_PORT'
+            export JWT_SECRET='$JWT_SECRET'
+            export ADMIN_EMAIL='$ADMIN_EMAIL'
+            export ADMIN_PASSWORD='$ADMIN_PASSWORD'
+            export PORTFOLIO_OWNER_EMAIL='$PORTFOLIO_OWNER_EMAIL'
+            export BREVO_API_KEY='$BREVO_API_KEY'
+            export BREVO_FROM_EMAIL='$BREVO_FROM_EMAIL'
+            export BREVO_FROM_NAME='$BREVO_FROM_NAME'
+            export DEV_TO_API_URL='$DEV_TO_API_URL'
+            export DEV_TO_USERNAME='$DEV_TO_USERNAME'
+            export RUSTFS_S3_ENDPOINT='$RUSTFS_S3_ENDPOINT'
+            export DEV_TO_API_KEY='$DEV_TO_API_KEY'
+            export PAYSTACK_SECRET_KEY='$PAYSTACK_SECRET_KEY'
+            export RUSTFS_ACCESS_KEY='$RUSTFS_ACCESS_KEY'
+            export RUSTFS_SECRET_KEY='$RUSTFS_SECRET_KEY'
+            export RUSTFS_BUCKET='$RUSTFS_BUCKET'
+            export NEXT_PUBLIC_CALENDLY_URL='$NEXT_PUBLIC_CALENDLY_URL'
+            export INACTIVITY_TIMEOUT_MS='$INACTIVITY_TIMEOUT_MS'
+            export TYPEORM_LOGGING='$TYPEORM_LOGGING'
+
+            envsubst < .env.example > .env
+            envsubst < docker-compose.template.yml > docker-compose.yml
+          "
+      - name: Deploy with Docker Compose
+        run: |
+          ssh -o StrictHostKeyChecking=no $TARGET_SERVER_USER@$TARGET_SERVER_HOST "
+            set -e
+            cd '$DEPLOY_PATH'
+
+            docker compose up -d --build
+            docker image prune -f
+          "
+      - name: Health check
+        run: |
+          ssh -o StrictHostKeyChecking=no $TARGET_SERVER_USER@$TARGET_SERVER_HOST "
+            cd '$DEPLOY_PATH'
+            port=\$(docker compose port web 80 2>/dev/null | awk -F: '{print \$NF}' || echo '$WEB_PORT')
+            for i in 1 2 3 4 5 6 7 8 9 10; do
+              curl -fsS \"http://localhost:\$port/\" && exit 0
+              sleep 3
+            done
+            echo 'Health check failed' >&2
+            exit 1
+          "
 
   rollback:
-    if: failure() && needs.verify.result == 'failure'
-    needs: [deploy, verify]
-    runs-on: [self-hosted, alma9]
-
+    name: Rollback on failure
+    needs: deploy
+    if: failure() && github.ref_name == 'main' && needs.deploy.outputs.prev_sha != ''
+    runs-on: ubuntu-latest
+    env:
+      TARGET_SERVER_HOST: ${{ secrets.TARGET_SERVER_HOST }}
+      TARGET_SERVER_USER: ${{ secrets.TARGET_SERVER_USER }}
+      POSTGRES_HOST: ${{ secrets.POSTGRES_HOST }}
+      POSTGRES_PORT: ${{ secrets.POSTGRES_PORT }}
+      POSTGRES_USER: ${{ secrets.POSTGRES_USER }}
+      POSTGRES_PASSWORD: ${{ secrets.POSTGRES_PASSWORD }}
+      POSTGRES_DB: ${{ secrets.POSTGRES_DB }}
+      NEXT_PUBLIC_SITE_URL: ${{ vars.NEXT_PUBLIC_SITE_URL }}
+      WEB_PORT: ${{ secrets.WEB_PORT }}
+      JWT_SECRET: ${{ secrets.JWT_SECRET }}
+      ADMIN_EMAIL: ${{ vars.ADMIN_EMAIL }}
+      ADMIN_PASSWORD: ${{ secrets.ADMIN_PASSWORD }}
+      PORTFOLIO_OWNER_EMAIL: ${{ vars.PORTFOLIO_OWNER_EMAIL }}
+      BREVO_API_KEY: ${{ secrets.BREVO_API_KEY }}
+      BREVO_FROM_EMAIL: ${{ vars.BREVO_FROM_EMAIL }}
+      BREVO_FROM_NAME: ${{ vars.BREVO_FROM_NAME }}
+      DEV_TO_API_URL: ${{ vars.DEV_TO_API_URL }}
+      DEV_TO_USERNAME: ${{ secrets.DEV_TO_USERNAME }}
+      RUSTFS_S3_ENDPOINT: ${{ secrets.RUSTFS_S3_ENDPOINT }}
+      DEV_TO_API_KEY: ${{ secrets.DEV_TO_API_KEY }}
+      PAYSTACK_SECRET_KEY: ${{ secrets.PAYSTACK_SECRET_KEY }}
+      RUSTFS_ACCESS_KEY: ${{ secrets.RUSTFS_ACCESS_KEY }}
+      RUSTFS_SECRET_KEY: ${{ secrets.RUSTFS_SECRET_KEY }}
+      RUSTFS_BUCKET: ${{ secrets.RUSTFS_BUCKET }}
+      NEXT_PUBLIC_CALENDLY_URL: ${{ vars.NEXT_PUBLIC_CALENDLY_URL }}
+      INACTIVITY_TIMEOUT_MS: ${{ vars.INACTIVITY_TIMEOUT_MS }}
+      TYPEORM_LOGGING: ${{ vars.TYPEORM_LOGGING }}
     steps:
-      - uses: actions/checkout@v4
-
-      - name: 🔄 Rollback to previous image
+      - uses: webfactory/ssh-agent@v0.9.0
+        with:
+          ssh-private-key: ${{ secrets.SSH_PRIVATE_KEY }}
+      - name: Restore previous revision
         env:
-          PREV_IMAGE: ${{ needs.deploy.outputs.prev_image }}
-          WEB_PORT: ${{ vars.WEB_PORT }}
-          MONGONAUT_PORT: ${{ vars.MONGONAUT_PORT }}
-          RUSTFS_CONSOLE_PORT: ${{ vars.RUSTFS_CONSOLE_PORT }}
-          NEXT_PUBLIC_SITE_URL: ${{ vars.NEXT_PUBLIC_SITE_URL }}
-          MONGO_USER: ${{ vars.MONGO_USER }}
-          MONGO_PASSWORD: ${{ secrets.MONGO_PASSWORD }}
-          MONGO_DB: ${{ vars.MONGO_DB }}
-          JWT_SECRET: ${{ secrets.JWT_SECRET }}
-          ADMIN_EMAIL: ${{ vars.ADMIN_EMAIL }}
-          ADMIN_PASSWORD: ${{ secrets.ADMIN_PASSWORD }}
-          PORTFOLIO_OWNER_EMAIL: ${{ vars.PORTFOLIO_OWNER_EMAIL }}
-          BREVO_API_KEY: ${{ secrets.BREVO_API_KEY }}
-          BREVO_FROM_EMAIL: ${{ vars.BREVO_FROM_EMAIL }}
-          BREVO_FROM_NAME: ${{ vars.BREVO_FROM_NAME }}
-          DEV_TO_API_URL: ${{ vars.DEV_TO_API_URL }}
-          DEV_TO_API_KEY: ${{ secrets.DEV_TO_API_KEY }}
-          PAYSTACK_SECRET_KEY: ${{ secrets.PAYSTACK_SECRET_KEY }}
-          S3_ACCESS_KEY: ${{ secrets.S3_ACCESS_KEY }}
-          S3_SECRET_KEY: ${{ secrets.S3_SECRET_KEY }}
-          S3_BUCKET: ${{ vars.S3_BUCKET }}
-          S3_REGION: ${{ vars.S3_REGION }}
-          NEXT_PUBLIC_CALENDLY_URL: ${{ vars.NEXT_PUBLIC_CALENDLY_URL }}
-          INACTIVITY_TIMEOUT_MS: ${{ vars.INACTIVITY_TIMEOUT_MS }}
-          MONGONAUT_AUTH_SECRET: ${{ secrets.MONGONAUT_AUTH_SECRET }}
+          PREV_SHA: ${{ needs.deploy.outputs.prev_sha }}
         run: |
-          set -euo pipefail
+          ssh -o StrictHostKeyChecking=no $TARGET_SERVER_USER@$TARGET_SERVER_HOST "
+            set -e
+            cd '$DEPLOY_PATH'
 
-          if [ -z "$PREV_IMAGE" ]; then
-            echo "❌ Deployment failed and no previous image exists to roll back to."
-            exit 1
-          fi
+            git fetch origin
+            git checkout \"$PREV_SHA\"
 
-          WEB_IMAGE="$PREV_IMAGE"
-          WEB_PORT="${WEB_PORT:-3100}"
-          MONGONAUT_PORT="${MONGONAUT_PORT:-8082}"
-          RUSTFS_CONSOLE_PORT="${RUSTFS_CONSOLE_PORT:-9100}"
-          INACTIVITY_TIMEOUT_MS="${INACTIVITY_TIMEOUT_MS:-60000}"
-
-          cp docker-compose.example.yml docker-compose.yml
-          cp .env.example .env
-
-          declare -A SUBS=(
-            [__WEB_IMAGE__]="$WEB_IMAGE"
-            [__WEB_PORT__]="$WEB_PORT"
-            [__MONGONAUT_PORT__]="$MONGONAUT_PORT"
-            [__RUSTFS_CONSOLE_PORT__]="$RUSTFS_CONSOLE_PORT"
-            [__NEXT_PUBLIC_SITE_URL__]="$NEXT_PUBLIC_SITE_URL"
-            [__MONGO_USER__]="$MONGO_USER"
-            [__MONGO_PASSWORD__]="$MONGO_PASSWORD"
-            [__MONGO_DB__]="$MONGO_DB"
-            [__JWT_SECRET__]="$JWT_SECRET"
-            [__ADMIN_EMAIL__]="$ADMIN_EMAIL"
-            [__ADMIN_PASSWORD__]="$ADMIN_PASSWORD"
-            [__PORTFOLIO_OWNER_EMAIL__]="$PORTFOLIO_OWNER_EMAIL"
-            [__BREVO_API_KEY__]="$BREVO_API_KEY"
-            [__BREVO_FROM_EMAIL__]="$BREVO_FROM_EMAIL"
-            [__BREVO_FROM_NAME__]="$BREVO_FROM_NAME"
-            [__DEV_TO_API_URL__]="$DEV_TO_API_URL"
-            [__DEV_TO_API_KEY__]="$DEV_TO_API_KEY"
-            [__PAYSTACK_SECRET_KEY__]="$PAYSTACK_SECRET_KEY"
-            [__S3_ACCESS_KEY__]="$S3_ACCESS_KEY"
-            [__S3_SECRET_KEY__]="$S3_SECRET_KEY"
-            [__S3_BUCKET__]="$S3_BUCKET"
-            [__S3_REGION__]="$S3_REGION"
-            [__NEXT_PUBLIC_CALENDLY_URL__]="$NEXT_PUBLIC_CALENDLY_URL"
-            [__INACTIVITY_TIMEOUT_MS__]="$INACTIVITY_TIMEOUT_MS"
-            [__MONGONAUT_AUTH_SECRET__]="$MONGONAUT_AUTH_SECRET"
-          )
-
-          replace_placeholders() {
-            local f="$1" k line tmp
-            tmp=$(mktemp)
-            while IFS= read -r line || [ -n "$line" ]; do
-              for k in "${!SUBS[@]}"; do
-                line="${line//"$k"/${SUBS[$k]}}"
-              done
-              printf '%s\n' "$line"
-            done < "$f" > "$tmp"
-            cat "$tmp" > "$f" && rm -f "$tmp"
-          }
-
-          for f in docker-compose.yml .env; do
-            replace_placeholders "$f"
-          done
-
-          echo "⚠️ Rolling back web to $PREV_IMAGE"
-          docker compose up -d web
-
-          for i in $(seq 1 20); do
-            if curl -fsS --connect-timeout 5 "http://localhost:$WEB_PORT/" > /dev/null 2>&1; then
-              echo "✅ Rollback healthy"
-              exit 0
+            if ! command -v envsubst >/dev/null 2>&1; then
+              if command -v dnf >/dev/null 2>&1; then
+                sudo dnf install -y gettext
+              elif command -v yum >/dev/null 2>&1; then
+                sudo yum install -y gettext
+              elif command -v apt-get >/dev/null 2>&1; then
+                sudo apt-get update -y && sudo apt-get install -y gettext-base
+              fi
             fi
-            sleep 10
-          done
-          echo "❌ Rollback health check failed"
-          exit 1
+
+            export POSTGRES_HOST='$POSTGRES_HOST'
+            export POSTGRES_PORT='$POSTGRES_PORT'
+            export POSTGRES_USER='$POSTGRES_USER'
+            export POSTGRES_PASSWORD='$POSTGRES_PASSWORD'
+            export POSTGRES_DB='$POSTGRES_DB'
+            export NEXT_PUBLIC_SITE_URL='$NEXT_PUBLIC_SITE_URL'
+            export WEB_PORT='$WEB_PORT'
+            export JWT_SECRET='$JWT_SECRET'
+            export ADMIN_EMAIL='$ADMIN_EMAIL'
+            export ADMIN_PASSWORD='$ADMIN_PASSWORD'
+            export PORTFOLIO_OWNER_EMAIL='$PORTFOLIO_OWNER_EMAIL'
+            export BREVO_API_KEY='$BREVO_API_KEY'
+            export BREVO_FROM_EMAIL='$BREVO_FROM_EMAIL'
+            export BREVO_FROM_NAME='$BREVO_FROM_NAME'
+            export DEV_TO_API_URL='$DEV_TO_API_URL'
+            export DEV_TO_USERNAME='$DEV_TO_USERNAME'
+            export RUSTFS_S3_ENDPOINT='$RUSTFS_S3_ENDPOINT'
+            export DEV_TO_API_KEY='$DEV_TO_API_KEY'
+            export PAYSTACK_SECRET_KEY='$PAYSTACK_SECRET_KEY'
+            export RUSTFS_ACCESS_KEY='$RUSTFS_ACCESS_KEY'
+            export RUSTFS_SECRET_KEY='$RUSTFS_SECRET_KEY'
+            export RUSTFS_BUCKET='$RUSTFS_BUCKET'
+            export NEXT_PUBLIC_CALENDLY_URL='$NEXT_PUBLIC_CALENDLY_URL'
+            export INACTIVITY_TIMEOUT_MS='$INACTIVITY_TIMEOUT_MS'
+            export TYPEORM_LOGGING='$TYPEORM_LOGGING'
+
+            envsubst < .env.example > .env
+            envsubst < docker-compose.template.yml > docker-compose.yml
+
+            docker compose up -d --build
+          "

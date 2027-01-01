@@ -9,6 +9,8 @@ import Card from '@mui/material/Card';
 import CardContent from '@mui/material/CardContent';
 import CircularProgress from '@mui/material/CircularProgress';
 import Container from '@mui/material/Container';
+import Header from '@/components/Header';
+import Footer from '@/components/Footer';
 import TextField from '@mui/material/TextField';
 import Typography from '@mui/material/Typography';
 
@@ -52,47 +54,51 @@ const PortalLoginPage: FC = () => {
   };
 
   return (
-    <Box sx={{ minHeight: '100vh', display: 'flex', alignItems: 'center', py: 8 }}>
-      <Container maxWidth="xs">
-        <Card className="animate__animated animate__fadeInUp">
-          <CardContent sx={{ p: 4 }}>
-            <Typography variant="overline" color="primary.main">
-              {'//'} portal
-            </Typography>
-            <Typography variant="h5" sx={{ fontWeight: 800, mb: 0.5 }}>
-              Sign in
-            </Typography>
-            <Typography variant="body2" color="text.secondary" sx={{ mb: 3 }}>
-              Manage portfolio content, projects, messages and downloads.
-            </Typography>
-            <Box component="form" onSubmit={submit}>
-              <TextField
-                fullWidth
-                type="email"
-                label="Email"
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                required
-                sx={{ mb: 2 }}
-                autoComplete="email"
-              />
-              <TextField
-                fullWidth
-                type="password"
-                label="Password"
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                required
-                sx={{ mb: 3 }}
-                autoComplete="current-password"
-              />
-              <Button type="submit" variant="contained" fullWidth size="large" disabled={loading}>
-                {loading ? <CircularProgress size={22} color="inherit" /> : 'Sign in'}
-              </Button>
-            </Box>
-          </CardContent>
-        </Card>
-      </Container>
+    <Box sx={{ display: 'flex', flexDirection: 'column', minHeight: '100vh' }}>
+      <Header />
+      <Box sx={{ flexGrow: 1, display: 'flex', alignItems: 'center', py: 8 }}>
+        <Container maxWidth="xs">
+          <Card className="animate__animated animate__fadeInUp">
+            <CardContent sx={{ p: 4 }}>
+              <Typography variant="overline" color="primary.main">
+                {'//'} portal
+              </Typography>
+              <Typography variant="h5" sx={{ fontWeight: 800, mb: 0.5 }}>
+                Sign in
+              </Typography>
+              <Typography variant="body2" color="text.secondary" sx={{ mb: 3 }}>
+                Manage portfolio content, projects, messages and downloads.
+              </Typography>
+              <Box component="form" onSubmit={submit}>
+                <TextField
+                  fullWidth
+                  type="email"
+                  label="Email"
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                  required
+                  sx={{ mb: 2 }}
+                  autoComplete="email"
+                />
+                <TextField
+                  fullWidth
+                  type="password"
+                  label="Password"
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  required
+                  sx={{ mb: 3 }}
+                  autoComplete="current-password"
+                />
+                <Button type="submit" variant="contained" fullWidth size="large" disabled={loading}>
+                  {loading ? <CircularProgress size={22} color="inherit" /> : 'Sign in'}
+                </Button>
+              </Box>
+            </CardContent>
+          </Card>
+        </Container>
+      </Box>
+      <Footer />
     </Box>
   );
 };

@@ -1,6 +1,6 @@
 # syntax=docker/dockerfile:1
 FROM node:26-alpine AS base
-RUN corepack enable && corepack prepare pnpm@11.29.1 --activate
+RUN npm install -g pnpm@11.29.1
 WORKDIR /app
 
 # ---- deps: install workspace deps for api + shared ----
@@ -18,7 +18,7 @@ RUN pnpm --filter @portfolio/shared build && pnpm --filter @portfolio/api build
 
 # ---- runtime ----
 FROM node:26-alpine AS runner
-RUN corepack enable && corepack prepare pnpm@11.29.1 --activate
+RUN npm install -g pnpm@11.29.1
 WORKDIR /app
 ENV NODE_ENV=production
 COPY --from=build /app/node_modules ./node_modules

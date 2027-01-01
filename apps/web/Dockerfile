@@ -1,6 +1,6 @@
 # syntax=docker/dockerfile:1
 FROM node:26-alpine AS base
-RUN corepack enable && corepack prepare pnpm@11.29.1 --activate
+RUN npm install -g pnpm@11.29.1
 WORKDIR /app
 
 # ---- deps ----

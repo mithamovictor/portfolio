@@ -74,6 +74,7 @@ const PortalLoginPage: FC = () => {
       >
         {/* Brand panel — desktop only */}
         <Box
+          className="animate__animated animate__pulse"
           sx={{
             display: { xs: 'none', md: 'flex' },
             flexDirection: 'column',

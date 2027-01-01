@@ -52,3 +52,58 @@ export function baseEmailTemplate(title: string, bodyHtml: string): string {
   </div>
 </body></html>`;
 }
+
+const BRAND = '#a05a2c';
+const INK = '#0e0e0e';
+const MUTED = '#797979';
+const BORDER = '#e7e7e7';
+const SURFACE = '#f6f6f6';
+
+/**
+ * Branded HTML wrapper (dgmc/portal renderEmail style): white card on a soft
+ * surface, brand header, optional CTA button with fallback link, footer.
+ */
+export function renderEmail({
+  title,
+  body,
+  buttonLabel,
+  buttonUrl,
+}: {
+  title: string;
+  body: string;
+  buttonLabel?: string;
+  buttonUrl?: string;
+}): string {
+  const button =
+    buttonLabel && buttonUrl
+      ? `<tr><td align="center" style="padding:8px 0 4px">
+          <a href="${buttonUrl}" style="display:inline-block;background:${BRAND};color:#ffffff;text-decoration:none;font-weight:700;font-size:15px;padding:13px 28px;border-radius:10px">${escapeHtml(buttonLabel)}</a>
+        </td></tr>
+        <tr><td style="padding:10px 36px 0">
+          <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:${SURFACE};border:1px solid ${BORDER};border-radius:8px">
+            <tr><td style="padding:10px 14px;font-size:11px;color:${MUTED};word-break:break-all">Button not working? Paste this link into your browser:<br/><a href="${buttonUrl}" style="color:${BRAND};word-break:break-all">${buttonUrl}</a></td></tr>
+          </table>
+        </td></tr>`
+      : '';
+
+  return `<!DOCTYPE html>
+<html><body style="margin:0;padding:0;background:${SURFACE};font-family:Arial,Helvetica,sans-serif">
+  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:${SURFACE};padding:32px 12px">
+    <tr><td align="center">
+      <table role="presentation" width="560" cellpadding="0" cellspacing="0" style="max-width:560px;width:100%;background:#FFFFFF;border:1px solid ${BORDER};border-radius:14px;overflow:hidden">
+        <tr><td align="center" style="padding:28px 32px 8px;background:${INK}">
+          <div style="font-size:22px;font-weight:700;color:${BRAND}">Mithamo Victor</div>
+        </td></tr>
+        <tr><td style="padding:12px 36px 4px">
+          <h1 style="margin:0 0 14px;font-size:20px;color:${INK};font-weight:700">${escapeHtml(title)}</h1>
+          <div style="font-size:14px;line-height:1.65;color:${INK}">${body}</div>
+        </td></tr>
+        ${button}
+        <tr><td align="center" style="padding:20px 36px 28px">
+          <p style="margin:0;font-size:12px;color:${MUTED}">&copy; ${new Date().getFullYear()} Victor Mithamo &middot; <a href="${SITE_URL}" style="color:${BRAND}">${SITE_URL}</a></p>
+        </td></tr>
+      </table>
+    </td></tr>
+  </table>
+</body></html>`;
+}

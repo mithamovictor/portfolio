@@ -71,3 +71,45 @@ body {
     opacity: 0;
   }
 }
+
+/* ── Victor Mono — self-hosted coding font (ligatures + italics) ── */
+@font-face {
+  font-family: 'Victor Mono';
+  src: url('/fonts/VictorMono-Regular.woff2') format('woff2');
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Victor Mono';
+  src: url('/fonts/VictorMono-Italic.woff2') format('woff2');
+  font-weight: 400;
+  font-style: italic;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Victor Mono';
+  src: url('/fonts/VictorMono-Bold.woff2') format('woff2');
+  font-weight: 700;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Victor Mono';
+  src: url('/fonts/VictorMono-BoldItalic.woff2') format('woff2');
+  font-weight: 700;
+  font-style: italic;
+  font-display: swap;
+}
+
+/* Code snippets — Victor Mono with ligatures enabled */
+.code-block,
+.code-block code,
+.code-block pre {
+  font-family: 'Victor Mono', 'Roboto Mono', monospace !important;
+  font-feature-settings:
+    'calt' 1,
+    'liga' 1,
+    'zero' 1;
+  font-variant-ligatures: common-ligatures contextual;
+}

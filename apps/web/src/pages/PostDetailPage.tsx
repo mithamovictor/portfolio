@@ -1,6 +1,6 @@
 'use client';
 
-import { FC, useEffect, useMemo, useState } from 'react';
+import { FC, useEffect, useState } from 'react';
 import { useParams, Link as RouterLink } from 'react-router-dom';
 import Box from '@mui/material/Box';
 import Button from '@mui/material/Button';
@@ -10,7 +10,7 @@ import Typography from '@mui/material/Typography';
 import ArrowBackIcon from '@mui/icons-material/ArrowBack';
 import OpenInNewIcon from '@mui/icons-material/OpenInNew';
 import { get } from '@/lib/api';
-import { renderMarkdown } from '@/lib/markdown';
+import MarkdownRenderer from '@/components/MarkdownRenderer';
 import type { DevToArticle } from '@/lib/types';
 
 /**
@@ -42,8 +42,6 @@ const PostDetailPage: FC = () => {
       cancelled = true;
     };
   }, [id]);
-
-  const html = useMemo(() => (post ? renderMarkdown(post.body_markdown || '') : ''), [post]);
 
   if (loading) return null;
 
@@ -108,35 +106,7 @@ const PostDetailPage: FC = () => {
           </Box>
         )}
 
-        {/* Full article body — markdown rendered to sanitized HTML */}
-        <Box
-          className="post-body"
-          sx={{
-            '& h1, & h2, & h3, & h4': { fontWeight: 700, mt: 3, mb: 1.5, color: 'text.primary' },
-            '& p': { lineHeight: 1.8, mb: 1.5, color: 'text.primary' },
-            '& a': { color: 'primary.main' },
-            '& pre': {
-              bgcolor: 'background.default',
-              p: 2,
-              borderRadius: 1,
-              overflowX: 'auto',
-              border: '1px solid',
-              borderColor: 'divider',
-            },
-            '& code': { fontFamily: '"Roboto Mono", monospace', fontSize: '0.9em' },
-            '& blockquote': {
-              borderLeft: '3px solid',
-              borderColor: 'primary.main',
-              pl: 2,
-              color: 'text.secondary',
-              my: 2,
-            },
-            '& img': { maxWidth: '100%', borderRadius: 1 },
-            '& ul, & ol': { pl: 3, mb: 1.5 },
-            '& li': { lineHeight: 1.8, mb: 0.5 },
-          }}
-          dangerouslySetInnerHTML={{ __html: html }}
-        />
+        <MarkdownRenderer markdown={post.body_markdown || ''} />
 
         <Box sx={{ mt: 5, pt: 3, borderTop: '1px solid', borderColor: 'divider' }}>
           <Button

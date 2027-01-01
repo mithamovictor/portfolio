@@ -22,7 +22,7 @@ services:
     image: portfolio-web:${IMAGE_TAG:-latest}
     container_name: portfolio-web
     ports:
-      - '${WEB_PORT:-3100}:80'
+      - '${WEB_PORT:-3100}:8080'
     depends_on:
       - api
     networks:

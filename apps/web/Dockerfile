@@ -15,7 +15,7 @@ COPY apps/web apps/web
 RUN pnpm --filter @portfolio/web build
 
 # ---- runtime: nginx serves static + proxies /api to the api service ----
-FROM nginx:1.27-alpine AS runner
+FROM nginxinc/nginx-unprivileged:1.27-alpine AS runner
 COPY apps/web/nginx.conf /etc/nginx/conf.d/default.conf
 COPY --from=build /app/apps/web/dist /usr/share/nginx/html
-EXPOSE 80
+EXPOSE 8080

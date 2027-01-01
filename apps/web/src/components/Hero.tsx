@@ -7,7 +7,7 @@ import Grid from '@mui/material/Grid';
 import Stack from '@mui/material/Stack';
 import Typography from '@mui/material/Typography';
 import ArrowForwardIcon from '@mui/icons-material/ArrowForward';
-import TimelineIcon from '@mui/icons-material/Timeline';
+// import TimelineIcon from '@mui/icons-material/Timeline';
 import Socials from '@/components/Socials';
 import NavButton from '@/components/NavButton';
 import Terminal from '@/components/Terminal';
@@ -89,6 +89,7 @@ const Hero: FC = () => {
                 >
                   Book a Consultation
                 </NavButton>
+                {/* Temporarily hidden with the experience section
                 <NavButton
                   href="/#experience"
                   variant="outlined"
@@ -106,6 +107,7 @@ const Hero: FC = () => {
                 >
                   View Experience
                 </NavButton>
+                */}
               </Stack>
 
               {/* Social proof links */}

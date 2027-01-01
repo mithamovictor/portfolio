@@ -10,7 +10,8 @@ import Stats from '@/components/Stats';
 import Services from '@/components/Services';
 import PortfolioList from '@/components/PortfolioList';
 import PostsList from '@/components/PostsList';
-import Experience from '@/components/Experience';
+// Temporarily hidden — restore when the experience section is ready to relaunch
+// import Experience from '@/components/Experience';
 import SectionHeading from '@/components/SectionHeading';
 import NavButton from '@/components/NavButton';
 import Reveal from '@/components/Reveal';
@@ -88,8 +89,9 @@ const HomePage: FC = () => {
         </Container>
       </Box>
 
-      {/* Experience timeline — winding SVG spine with alternating role cards */}
+      {/* Experience timeline — temporarily hidden
       <Experience />
+      */}
 
       <Box className="section-divider" />
 

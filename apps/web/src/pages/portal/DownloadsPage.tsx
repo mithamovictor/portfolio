@@ -3,23 +3,18 @@
 import { FC, useEffect, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import Box from '@mui/material/Box';
-import Card from '@mui/material/Card';
-import CardContent from '@mui/material/CardContent';
-import Chip from '@mui/material/Chip';
-import Table from '@mui/material/Table';
-import TableBody from '@mui/material/TableBody';
-import TableCell from '@mui/material/TableCell';
-import TableHead from '@mui/material/TableHead';
-import TableRow from '@mui/material/TableRow';
+import Stack from '@mui/material/Stack';
 import Typography from '@mui/material/Typography';
-import PaginationBar from '@/components/PaginationBar';
 import { get } from '@/lib/api';
+import { DataTable } from './DataTable';
+import { StatusPill } from './StatusPill';
+import PaginationBar from '@/components/PaginationBar';
 import type { IPurchase } from '@/lib/types';
 
 /**
- * Sales & downloads admin view — lists all Paystack purchases with
- * status, the unique proof-of-purchase code, and whether the one-time
- * download link has been consumed. Server-paginated via ?page=N.
+ * Sales & downloads admin view — dgmc-style DataTable listing all
+ * Paystack purchases with status, proof-of-purchase code, and whether
+ * the one-time download link has been consumed. Server-paginated.
  */
 const DownloadsPage: FC = () => {
   const [searchParams] = useSearchParams();
@@ -49,75 +44,45 @@ const DownloadsPage: FC = () => {
   const fmt = (d: string) => new Date(d).toLocaleString('en-KE', { dateStyle: 'medium', timeStyle: 'short' });
 
   return (
-    <Box className="animate__animated animate__fadeIn">
-      <Typography variant="h5" sx={{ fontWeight: 800, mb: 0.5 }}>
-        Sales & downloads
-      </Typography>
-      <Typography color="text.secondary" sx={{ mb: 4 }}>
-        Paystack purchases — the code column is the buyer&apos;s proof of purchase.
-      </Typography>
+    <Stack spacing={2}>
+      <Box>
+        <Typography variant="h5" sx={{ fontWeight: 800, mb: 0.5 }}>
+          Sales & downloads
+        </Typography>
+        <Typography color="text.secondary">
+          Paystack purchases — the code column is the buyer&apos;s proof of purchase.
+        </Typography>
+      </Box>
 
-      <Card>
-        <CardContent sx={{ p: 0 }}>
-          <Table size="small">
-            <TableHead>
-              <TableRow>
-                <TableCell>Date</TableCell>
-                <TableCell>Project</TableCell>
-                <TableCell>Buyer</TableCell>
-                <TableCell align="right">Amount</TableCell>
-                <TableCell>Status</TableCell>
-                <TableCell>Code</TableCell>
-                <TableCell>Link used</TableCell>
-              </TableRow>
-            </TableHead>
-            <TableBody>
-              {purchases.map((p) => (
-                <TableRow key={p._id}>
-                  <TableCell>{fmt(p.createdAt)}</TableCell>
-                  <TableCell>{p.projectTitle}</TableCell>
-                  <TableCell>{p.email}</TableCell>
-                  <TableCell align="right">${p.amount.toLocaleString()}</TableCell>
-                  <TableCell>
-                    <Chip
-                      label={p.status}
-                      size="small"
-                      color={p.status === 'paid' ? 'success' : p.status === 'failed' ? 'error' : 'warning'}
-                      variant="outlined"
-                    />
-                  </TableCell>
-                  <TableCell>
-                    <Typography variant="body2" sx={{ fontFamily: '"Roboto Mono", monospace', fontSize: '0.8rem' }}>
-                      {p.downloadCode || '—'}
-                    </Typography>
-                  </TableCell>
-                  <TableCell>
-                    {p.status === 'paid' ? (
-                      <Chip
-                        label={p.downloadTokenUsed ? 'used' : 'unused'}
-                        size="small"
-                        color={p.downloadTokenUsed ? 'default' : 'info'}
-                        variant="outlined"
-                      />
-                    ) : (
-                      '—'
-                    )}
-                  </TableCell>
-                </TableRow>
-              ))}
-              {!loading && purchases.length === 0 && (
-                <TableRow>
-                  <TableCell colSpan={7} align="center" sx={{ py: 4, color: 'text.secondary' }}>
-                    No purchases yet.
-                  </TableCell>
-                </TableRow>
-              )}
-            </TableBody>
-          </Table>
-        </CardContent>
-      </Card>
+      <DataTable
+        title="Purchases"
+        accent="#2e9e5b"
+        rows={purchases}
+        empty={loading ? 'Loading…' : 'No purchases yet.'}
+        columns={[
+          { key: 'createdAt', label: 'Date', render: (r) => fmt(r.createdAt) },
+          { key: 'projectTitle', label: 'Project', render: (r) => r.projectTitle },
+          { key: 'email', label: 'Buyer', render: (r) => r.email },
+          { key: 'amount', label: 'Amount', align: 'right', render: (r) => `$${r.amount.toLocaleString()}` },
+          { key: 'status', label: 'Status', render: (r) => <StatusPill value={r.status} /> },
+          {
+            key: 'downloadCode',
+            label: 'Code',
+            render: (r) => (
+              <Typography variant="body2" sx={{ fontFamily: '"Roboto Mono", monospace', fontSize: '0.8rem' }}>
+                {r.downloadCode || '—'}
+              </Typography>
+            ),
+          },
+          {
+            key: 'linkUsed',
+            label: 'Link used',
+            render: (r) => (r.status === 'paid' ? <StatusPill value={r.downloadTokenUsed ? 'used' : 'unused'} /> : '—'),
+          },
+        ]}
+      />
       <PaginationBar page={page} totalPages={totalPages} basePath="/portal/downloads" />
-    </Box>
+    </Stack>
   );
 };
 

@@ -164,8 +164,8 @@ jobs:
       BREVO_FROM_EMAIL: ${{ vars.BREVO_FROM_EMAIL }}
       BREVO_FROM_NAME: ${{ vars.BREVO_FROM_NAME }}
       DEV_TO_API_URL: ${{ vars.DEV_TO_API_URL }}
-      DEV_TO_USERNAME: ${{ vars.DEV_TO_USERNAME }}
-      RUSTFS_S3_ENDPOINT: ${{ vars.RUSTFS_S3_ENDPOINT }}
+      DEV_TO_USERNAME: ${{ secrets.DEV_TO_USERNAME }}
+      RUSTFS_S3_ENDPOINT: ${{ secrets.RUSTFS_S3_ENDPOINT }}
       DEV_TO_API_KEY: ${{ secrets.DEV_TO_API_KEY }}
       PAYSTACK_SECRET_KEY: ${{ secrets.PAYSTACK_SECRET_KEY }}
       RUSTFS_ACCESS_KEY: ${{ secrets.RUSTFS_ACCESS_KEY }}
@@ -305,8 +305,8 @@ jobs:
       BREVO_FROM_EMAIL: ${{ vars.BREVO_FROM_EMAIL }}
       BREVO_FROM_NAME: ${{ vars.BREVO_FROM_NAME }}
       DEV_TO_API_URL: ${{ vars.DEV_TO_API_URL }}
-      DEV_TO_USERNAME: ${{ vars.DEV_TO_USERNAME }}
-      RUSTFS_S3_ENDPOINT: ${{ vars.RUSTFS_S3_ENDPOINT }}
+      DEV_TO_USERNAME: ${{ secrets.DEV_TO_USERNAME }}
+      RUSTFS_S3_ENDPOINT: ${{ secrets.RUSTFS_S3_ENDPOINT }}
       DEV_TO_API_KEY: ${{ secrets.DEV_TO_API_KEY }}
       PAYSTACK_SECRET_KEY: ${{ secrets.PAYSTACK_SECRET_KEY }}
       RUSTFS_ACCESS_KEY: ${{ secrets.RUSTFS_ACCESS_KEY }}

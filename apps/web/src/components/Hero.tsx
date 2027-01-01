@@ -120,7 +120,6 @@ const Hero: FC = () => {
             size={{ xs: 12, lg: 4 }}
             className="animate__animated animate__fadeInRight"
             style={{ animationDelay: '0.5s' }}
-            sx={{ display: { xs: 'none', lg: 'block' } }}
           >
             <Box
               sx={{

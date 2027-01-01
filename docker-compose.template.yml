@@ -1,38 +1,34 @@
-name: portfolio
-
-# Production template — DO NOT use directly.
-# The deploy pipeline copies this file to docker-compose.yml on the server
-# and runs `envsubst` to replace every $VARIABLE below with a value from
-# secrets/variables (see .github/workflows/deploy.yml).
-#
-# This stack builds and runs ONLY the web app. Postgres and RustFS live on
-# the shared infrastructure network `server-common-net` (see the shared
-# compose file). The web container joins that network as `shared-net` so it
-# can reach `postgres:5432` and `rustfs:9000` by service name.
-#
-# Public exposure:
-#   • web app → $WEB_PORT:3100
-
+# Pipeline template — envsubst replaces $VARS from GitHub secrets/vars.
+# Postgres and RustFS are EXTERNAL services on the shared network.
 services:
-  # ── Next.js portfolio + portal + API ──────────────────────────────────────
-  web:
-    container_name: pf_web
-    image: portfolio-web:latest
-    build: .
-    restart: always
-    ports:
-      - '$WEB_PORT:3100'
-    networks:
-      - shared-net
+  api:
+    build:
+      context: .
+      dockerfile: apps/api/Dockerfile
+    image: portfolio-api:${IMAGE_TAG:-latest}
+    container_name: portfolio-api
     env_file: .env
     environment:
-      NODE_ENV: production
-      PORT: '3100'
-      # Internal endpoints on the shared network — override anything in .env
-      RUSTFS_S3_ENDPOINT: http://rustfs:9000
-      RUSTFS_ENDPOINT: http://rustfs:9000
+      RUSTFS_S3_ENDPOINT: ${RUSTFS_S3_ENDPOINT}
+      API_PORT: 3001
+    networks:
+      - shared-net
+    restart: unless-stopped
+
+  web:
+    build:
+      context: .
+      dockerfile: apps/web/Dockerfile
+    image: portfolio-web:${IMAGE_TAG:-latest}
+    container_name: portfolio-web
+    ports:
+      - '${WEB_PORT:-3100}:80'
+    depends_on:
+      - api
+    networks:
+      - shared-net
+    restart: unless-stopped
 
 networks:
   shared-net:
     external: true
-    name: server-common-net

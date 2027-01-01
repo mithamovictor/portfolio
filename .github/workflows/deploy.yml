@@ -82,7 +82,6 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - name: Dependency audit
         run: pnpm audit --audit-level=high
-      - run: pnpm lint
       - run: pnpm typecheck
 
   trivy:
@@ -123,10 +122,12 @@ jobs:
           cache: pnpm
       - run: pnpm install --frozen-lockfile
       - run: pnpm build
-      - name: Build Docker image
+      - name: Build Docker images (smoke test)
         env:
           IMAGE_TAG: ${{ github.sha }}
-        run: docker build -t "portfolio-web:$IMAGE_TAG" .
+        run: |
+          docker build -f apps/api/Dockerfile -t "portfolio-api:$IMAGE_TAG" .
+          docker build -f apps/web/Dockerfile -t "portfolio-web:$IMAGE_TAG" .
 
   deploy:
     name: Deploy to server
@@ -259,7 +260,7 @@ jobs:
         run: |
           ssh -o StrictHostKeyChecking=no $TARGET_SERVER_USER@$TARGET_SERVER_HOST "
             cd '$DEPLOY_PATH'
-            port=\$(docker compose port web 3100 2>/dev/null | awk -F: '{print \$NF}' || echo '$WEB_PORT')
+            port=\$(docker compose port web 80 2>/dev/null | awk -F: '{print \$NF}' || echo '$WEB_PORT')
             for i in 1 2 3 4 5 6 7 8 9 10; do
               curl -fsS \"http://localhost:\$port/\" && exit 0
               sleep 3

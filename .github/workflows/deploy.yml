@@ -54,6 +54,8 @@ jobs:
           BREVO_FROM_EMAIL: ${{ vars.BREVO_FROM_EMAIL }}
           BREVO_FROM_NAME: ${{ vars.BREVO_FROM_NAME }}
           DEV_TO_API_URL: ${{ vars.DEV_TO_API_URL }}
+          DEV_TO_USERNAME: ${{ secrets.DEV_TO_USERNAME }}
+          RUSTFS_S3_ENDPOINT: ${{ secrets.RUSTFS_S3_ENDPOINT }}
           NEXT_PUBLIC_CALENDLY_URL: ${{ vars.NEXT_PUBLIC_CALENDLY_URL }}
           WEB_PORT: ${{ vars.WEB_PORT }}
           INACTIVITY_TIMEOUT_MS: ${{ vars.INACTIVITY_TIMEOUT_MS }}

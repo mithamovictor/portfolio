@@ -52,7 +52,7 @@ const PortalLoginPage: FC = () => {
   };
 
   return (
-    <Box sx={{ minHeight: '70vh', display: 'flex', alignItems: 'center', py: 8 }}>
+    <Box sx={{ minHeight: '100vh', display: 'flex', alignItems: 'center', py: 8 }}>
       <Container maxWidth="xs">
         <Card className="animate__animated animate__fadeInUp">
           <CardContent sx={{ p: 4 }}>

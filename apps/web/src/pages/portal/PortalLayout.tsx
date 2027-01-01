@@ -47,7 +47,7 @@ const PortalLayout: FC = () => {
   }
 
   return (
-    <Box sx={{ py: { xs: 4, md: 6 }, minHeight: '70vh' }}>
+    <Box sx={{ py: { xs: 4, md: 6 }, minHeight: '100vh' }}>
       <Container maxWidth="lg">
         <Box sx={{ display: 'flex', gap: 4, flexDirection: { xs: 'column', md: 'row' } }}>
           <PortalNav email={email} />

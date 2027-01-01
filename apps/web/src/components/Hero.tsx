@@ -33,7 +33,7 @@ const Hero: FC = () => {
     <Box
       component="section"
       className="dot-grid"
-      sx={{ py: { xs: 8, sm: 12, lg: 16 }, minHeight: '85vh', display: 'flex', alignItems: 'center' }}
+      sx={{ py: { xs: 8, sm: 12, lg: 16 }, minHeight: '100vh', display: 'flex', alignItems: 'center' }}
     >
       <Container maxWidth="lg">
         <Grid container spacing={6} sx={{ alignItems: 'center' }}>

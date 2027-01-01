@@ -128,3 +128,11 @@ body {
   max-width: 100%;
   overflow-x: auto;
 }
+
+/* Buy Me a Coffee widget — scale down, keep anchored bottom-right */
+#bmc-wbtn,
+.bmc-btn,
+iframe[src*='buymeacoffee'] {
+  transform: scale(0.75);
+  transform-origin: bottom right;
+}

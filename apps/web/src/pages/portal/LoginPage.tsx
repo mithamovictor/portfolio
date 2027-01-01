@@ -5,18 +5,18 @@ import { useNavigate, useSearchParams } from 'react-router-dom';
 import toast from 'react-hot-toast';
 import Box from '@mui/material/Box';
 import Button from '@mui/material/Button';
-import Card from '@mui/material/Card';
-import CardContent from '@mui/material/CardContent';
-import CircularProgress from '@mui/material/CircularProgress';
 import Container from '@mui/material/Container';
-import Header from '@/components/Header';
-import Footer from '@/components/Footer';
+import CircularProgress from '@mui/material/CircularProgress';
+import Divider from '@mui/material/Divider';
+import Paper from '@mui/material/Paper';
+import Stack from '@mui/material/Stack';
 import TextField from '@mui/material/TextField';
 import Typography from '@mui/material/Typography';
 
 /**
- * Portal login — posts credentials to /api/auth/login which sets an
- * httpOnly JWT cookie, then redirects into the dashboard.
+ * Portal login — dgmc-style split-screen auth layout: brand panel on
+ * the left (desktop), sign-in card on the right. Posts credentials to
+ * /api/auth/login which sets an httpOnly JWT cookie.
  */
 const PortalLoginPage: FC = () => {
   const navigate = useNavigate();
@@ -46,6 +46,16 @@ const PortalLoginPage: FC = () => {
       });
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || 'Login failed');
+      if (data.otpRequired) {
+        toast.error('Two-factor is enabled on this account — OTP login is not yet supported in the UI.');
+        setLoading(false);
+        return;
+      }
+      if (data.resetRequired) {
+        toast.error('A password reset is required — use the reset flow to continue.');
+        setLoading(false);
+        return;
+      }
       navigate(next);
     } catch (err) {
       toast.error(err instanceof Error ? err.message : 'Login failed');
@@ -54,52 +64,100 @@ const PortalLoginPage: FC = () => {
   };
 
   return (
-    <Box sx={{ display: 'flex', flexDirection: 'column', minHeight: '100vh' }}>
-      <Header />
-      <Box sx={{ flexGrow: 1, display: 'flex', alignItems: 'center', py: 8, pt: 12 }}>
-        <Container maxWidth="xs">
-          <Card className="animate__animated animate__fadeInUp">
-            <CardContent sx={{ p: 4 }}>
-              <Typography variant="overline" color="primary.main">
-                {'//'} portal
-              </Typography>
-              <Typography variant="h5" sx={{ fontWeight: 800, mb: 0.5 }}>
-                Sign in
-              </Typography>
-              <Typography variant="body2" color="text.secondary" sx={{ mb: 3 }}>
-                Manage portfolio content, projects, messages and downloads.
-              </Typography>
-              <Box component="form" onSubmit={submit}>
-                <TextField
-                  fullWidth
-                  type="email"
-                  label="Email"
-                  value={email}
-                  onChange={(e) => setEmail(e.target.value)}
-                  required
-                  sx={{ mb: 2 }}
-                  autoComplete="email"
-                />
-                <TextField
-                  fullWidth
-                  type="password"
-                  label="Password"
-                  value={password}
-                  onChange={(e) => setPassword(e.target.value)}
-                  required
-                  sx={{ mb: 3 }}
-                  autoComplete="current-password"
-                />
-                <Button type="submit" variant="contained" fullWidth size="large" disabled={loading}>
-                  {loading ? <CircularProgress size={22} color="inherit" /> : 'Sign in'}
-                </Button>
-              </Box>
-            </CardContent>
-          </Card>
-        </Container>
+    <Container maxWidth="lg" sx={{ py: { xs: 2, md: 4 } }}>
+      <Box
+        sx={{
+          minHeight: 'calc(100dvh - 400px)',
+          display: 'grid',
+          gridTemplateColumns: { xs: '1fr', md: '1.05fr 1fr' },
+        }}
+      >
+        {/* Brand panel — desktop only */}
+        <Box
+          sx={{
+            display: { xs: 'none', md: 'flex' },
+            flexDirection: 'column',
+            justifyContent: 'center',
+            p: { md: 5, lg: 8 },
+            position: 'relative',
+            overflow: 'hidden',
+          }}
+        >
+          <Box
+            component="img"
+            src="/images/programmer.webp"
+            alt="Portfolio admin workspace"
+            sx={{
+              width: '100%',
+              maxWidth: 520,
+              maxHeight: 320,
+              objectFit: 'cover',
+              borderRadius: '12px',
+              display: 'block',
+              // animate.css keyframes: zoom in once, then pulse forever
+              animation: 'zoomIn 0.8s ease-out, pulse 2s ease-in-out 0.8s infinite',
+            }}
+          />
+        </Box>
+
+        {/* Sign-in card */}
+        <Box sx={{ display: 'grid', placeItems: 'center', p: 2, position: 'relative' }}>
+          <Paper
+            elevation={0}
+            sx={{
+              width: '100%',
+              maxWidth: 440,
+              p: { xs: 3, sm: 4.5 },
+              borderRadius: '12px',
+              border: '1px solid',
+              borderColor: 'divider',
+              bgcolor: 'background.paper',
+            }}
+          >
+            <Stack spacing={1} sx={{ mb: 3, alignItems: 'center', textAlign: 'center' }}>
+              <Box
+                component="img"
+                src="/images/logo/logo_flush.webp"
+                alt="Victor Mithamo"
+                sx={{ width: 90, height: 'auto', display: 'block' }}
+              />
+            </Stack>
+            <Divider sx={{ mb: 3 }} />
+            <Box component="form" onSubmit={submit}>
+              <TextField
+                fullWidth
+                type="email"
+                label="Email"
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                required
+                sx={{ mb: 2 }}
+                autoComplete="email"
+              />
+              <TextField
+                fullWidth
+                type="password"
+                label="Password"
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                required
+                sx={{ mb: 3 }}
+                autoComplete="current-password"
+              />
+              <Button type="submit" variant="contained" fullWidth size="large" disabled={loading}>
+                {loading ? <CircularProgress size={22} color="inherit" /> : 'Sign in'}
+              </Button>
+            </Box>
+            <Typography
+              variant="caption"
+              sx={{ color: 'text.secondary', display: 'block', mt: 2.5, textAlign: 'center' }}
+            >
+              Locked out? Use the password reset flow or contact the site owner.
+            </Typography>
+          </Paper>
+        </Box>
       </Box>
-      <Footer />
-    </Box>
+    </Container>
   );
 };
 

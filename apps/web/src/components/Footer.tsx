@@ -23,7 +23,7 @@ const Footer: FC = () => {
           <Grid size={{ xs: 12, md: 5 }}>
             {/* Site logo — same asset as the header brand */}
             <img
-              src="/images/logo/logo_flush.png"
+              src="/images/logo/logo_flush.webp"
               alt="Victor Mithamo"
               width={1344}
               height={756}

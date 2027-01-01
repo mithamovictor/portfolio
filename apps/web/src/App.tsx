@@ -37,10 +37,10 @@ const App: FC = () => (
       <Route path="/contact" element={<ContactPage />} />
       <Route path="/download" element={<DownloadPage />} />
       <Route path="/message/:token" element={<MessageThreadPage />} />
+      <Route path="/portal/login" element={<PortalLoginPage />} />
     </Route>
 
-    {/* Portal — login is public; everything else is guarded */}
-    <Route path="/portal/login" element={<PortalLoginPage />} />
+    {/* Portal — everything else is guarded */}
     <Route path="/portal" element={<PortalLayout />}>
       <Route index element={<OverviewPage />} />
       <Route path="content" element={<ContentPage />} />

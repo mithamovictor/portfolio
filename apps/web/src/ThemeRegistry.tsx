@@ -7,6 +7,7 @@ import { Toaster } from 'react-hot-toast';
 import { createAppTheme } from '@/theme';
 import { CartProvider } from '@/lib/cart';
 import CartButton from '@/components/CartButton';
+import PageLoader from '@/components/PageLoader';
 
 /**
  * Theme mode state + MUI theme provider.
@@ -87,6 +88,8 @@ export default function ThemeRegistry({ children }: { children: ReactNode }) {
     <ThemeModeContext.Provider value={value}>
       <ThemeProvider theme={theme}>
         <CssBaseline />
+        {/* Full-screen spinner until all assets finish loading */}
+        <PageLoader />
         {/* Cart state wraps the whole app; the floating button is hidden on /portal */}
         <CartProvider>
           {children}

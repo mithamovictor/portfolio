@@ -11,7 +11,7 @@ const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
  * Body: { name?, email?, currentPassword?, newPassword? }
  * - name/email can be updated freely.
  * - Password changes REQUIRE currentPassword (verified against the
- *   stored bcrypt hash) plus a newPassword of >= 8 chars.
+ *   stored argon2 hash) plus a newPassword of >= 8 chars.
  * - If the email changes we re-issue the JWT cookie so the session
  *   reflects the new address immediately.
  */

@@ -539,13 +539,13 @@ export async function seedIfEmpty(dataSource: DataSource) {
   const email = process.env.ADMIN_EMAIL?.toLowerCase();
   const password = process.env.ADMIN_PASSWORD;
   if (email && password && !(await userRepo.findOne({ where: { email } }))) {
-    const bcrypt = (await import('bcryptjs')).default;
+    const { hash: argon2Hash } = await import('@node-rs/argon2');
     try {
       await userRepo.save(
         userRepo.create({
           email,
           name: 'Admin',
-          passwordHash: await bcrypt.hash(password, 10),
+          passwordHash: await argon2Hash(password),
         }),
       );
     } catch (e) {

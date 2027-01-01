@@ -1,17 +1,21 @@
 import { SignJWT, jwtVerify } from 'jose';
 import { cookies } from 'next/headers';
-import bcrypt from 'bcryptjs';
+import { hash as argon2Hash, verify as argon2Verify } from '@node-rs/argon2';
 import { redirect } from 'next/navigation';
 
 export const AUTH_COOKIE = 'vm_auth';
 const secret = new TextEncoder().encode(process.env.JWT_SECRET || 'dev-insecure-secret-change-me');
 
 export async function hashPassword(password: string): Promise<string> {
-  return bcrypt.hash(password, 10);
+  return argon2Hash(password);
 }
 
 export async function verifyPassword(password: string, hash: string): Promise<boolean> {
-  return bcrypt.compare(password, hash);
+  try {
+    return await argon2Verify(hash, password);
+  } catch {
+    return false;
+  }
 }
 
 export async function createToken(userId: string, email: string): Promise<string> {

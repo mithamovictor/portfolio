@@ -32,3 +32,4 @@ services:
 networks:
   shared-net:
     external: true
+    name: server-common-net

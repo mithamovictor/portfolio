@@ -280,7 +280,7 @@ jobs:
             set -e
             cd '$DEPLOY_PATH'
 
-            docker network create shared-net 2>/dev/null || true
+            docker network create server-common-net 2>/dev/null || true
             docker compose up -d --build
             docker image prune -f
           "
@@ -384,6 +384,6 @@ jobs:
             envsubst < .env.example > .env
             envsubst < docker-compose.template.yml > docker-compose.yml
 
-            docker network create shared-net 2>/dev/null || true
+            docker network create server-common-net 2>/dev/null || true
             docker compose up -d --build
           "

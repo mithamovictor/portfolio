@@ -1,6 +1,7 @@
 import 'reflect-metadata';
 import { DataSource, EntityTarget, ObjectLiteral, Repository } from 'typeorm';
 import { BlogPost, CartOrder, ContactMessage, Project, Purchase, SiteContent, User } from './models';
+import { StructuredTypeOrmLogger } from './typeorm-logger';
 
 const DATABASE_URL = process.env.DATABASE_URL;
 
@@ -36,6 +37,7 @@ async function connectDB(): Promise<DataSource> {
         entities: ENTITIES,
         synchronize: true,
         logging: process.env.TYPEORM_LOGGING === 'true',
+        logger: process.env.TYPEORM_LOGGING === 'true' ? new StructuredTypeOrmLogger() : undefined,
       });
       await dataSource.initialize();
       cached.dataSource = dataSource;

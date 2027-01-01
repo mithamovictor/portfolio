@@ -96,6 +96,7 @@ const PortalLoginPage: FC = () => {
               component="img"
               src="/images/programmer.webp"
               alt="Portfolio admin workspace"
+              className="animate__animated animate__zoomIn"
               sx={{
                 width: '100%',
                 maxWidth: 520,
@@ -103,6 +104,7 @@ const PortalLoginPage: FC = () => {
                 objectFit: 'cover',
                 borderRadius: '12px',
                 display: 'block',
+                animationDuration: '0.8s',
               }}
             />
           </Stack>

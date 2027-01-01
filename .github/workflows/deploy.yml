@@ -57,7 +57,7 @@ jobs:
           DEV_TO_USERNAME: ${{ secrets.DEV_TO_USERNAME }}
           RUSTFS_S3_ENDPOINT: ${{ secrets.RUSTFS_S3_ENDPOINT }}
           NEXT_PUBLIC_CALENDLY_URL: ${{ vars.NEXT_PUBLIC_CALENDLY_URL }}
-          WEB_PORT: ${{ vars.WEB_PORT }}
+          WEB_PORT: ${{ secrets.WEB_PORT }}
           INACTIVITY_TIMEOUT_MS: ${{ vars.INACTIVITY_TIMEOUT_MS }}
           TYPEORM_LOGGING: ${{ vars.TYPEORM_LOGGING }}
         run: |
@@ -168,7 +168,7 @@ jobs:
       POSTGRES_PASSWORD: ${{ secrets.POSTGRES_PASSWORD }}
       POSTGRES_DB: ${{ secrets.POSTGRES_DB }}
       NEXT_PUBLIC_SITE_URL: ${{ vars.NEXT_PUBLIC_SITE_URL }}
-      WEB_PORT: ${{ vars.WEB_PORT }}
+      WEB_PORT: ${{ secrets.WEB_PORT }}
       JWT_SECRET: ${{ secrets.JWT_SECRET }}
       ADMIN_EMAIL: ${{ vars.ADMIN_EMAIL }}
       ADMIN_PASSWORD: ${{ secrets.ADMIN_PASSWORD }}
@@ -309,7 +309,7 @@ jobs:
       POSTGRES_PASSWORD: ${{ secrets.POSTGRES_PASSWORD }}
       POSTGRES_DB: ${{ secrets.POSTGRES_DB }}
       NEXT_PUBLIC_SITE_URL: ${{ vars.NEXT_PUBLIC_SITE_URL }}
-      WEB_PORT: ${{ vars.WEB_PORT }}
+      WEB_PORT: ${{ secrets.WEB_PORT }}
       JWT_SECRET: ${{ secrets.JWT_SECRET }}
       ADMIN_EMAIL: ${{ vars.ADMIN_EMAIL }}
       ADMIN_PASSWORD: ${{ secrets.ADMIN_PASSWORD }}

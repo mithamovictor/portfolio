@@ -16,6 +16,17 @@ body::-webkit-scrollbar {
   height: 0;
 }
 
+/* #root fills the viewport so vh-based layouts always fit */
+html,
+body,
+#root {
+  height: 100%;
+}
+#root {
+  display: flex;
+  flex-direction: column;
+}
+
 body {
   /* MUI CssBaseline handles the themed background; this is the pre-hydration fallback */
   background-color: #f6f6f6;

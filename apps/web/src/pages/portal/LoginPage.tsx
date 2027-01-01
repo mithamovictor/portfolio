@@ -137,15 +137,6 @@ const PortalLoginPage: FC = () => {
               alt="Victor Mithamo"
               sx={{ width: 90, height: 'auto', display: 'block' }}
             />
-            <Typography variant="overline" sx={{ color: 'primary.main', fontWeight: 800, letterSpacing: '0.12em' }}>
-              {'//'} portal
-            </Typography>
-            <Typography variant="h4" sx={{ fontWeight: 800 }}>
-              Sign in
-            </Typography>
-            <Typography sx={{ color: 'text.secondary' }}>
-              Manage portfolio content, projects, messages and downloads.
-            </Typography>
           </Stack>
           <Divider sx={{ mb: 3 }} />
           <Box component="form" onSubmit={submit}>

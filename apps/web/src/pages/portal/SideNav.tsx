@@ -129,7 +129,7 @@ export function SideNavPanel() {
         flexShrink: 0,
         position: { md: 'sticky' },
         top: 0,
-        height: { md: '100vh' },
+        height: { md: '100dvh' },
         borderRight: { md: '1px solid' },
         borderColor: 'divider',
         bgcolor: { md: 'background.paper' },

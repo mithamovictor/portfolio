@@ -78,12 +78,14 @@ const PortalLayout: FC = () => {
   });
 
   return (
-    <Box sx={{ minHeight: '100vh', bgcolor: 'background.default', display: 'flex' }}>
+    <Box sx={{ height: '100dvh', bgcolor: 'background.default', display: 'flex', overflow: 'hidden' }}>
       <SidebarProvider>
         <SideNavPanel />
-        <Box sx={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column' }}>
+        <Box
+          sx={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', height: '100%', overflow: 'hidden' }}
+        >
           <AppBar
-            position="sticky"
+            position="static"
             elevation={0}
             sx={{
               bgcolor: (theme) => alpha(theme.palette.background.paper, 0.82),
@@ -115,7 +117,16 @@ const PortalLayout: FC = () => {
               </Stack>
             </Toolbar>
           </AppBar>
-          <Container maxWidth="xl" sx={{ py: { xs: 3, md: 5 }, flex: 1 }}>
+          <Container
+            maxWidth="xl"
+            sx={{
+              py: { xs: 3, md: 5 },
+              flex: 1,
+              minHeight: 0,
+              overflowY: 'auto',
+              overscrollBehavior: 'contain',
+            }}
+          >
             <Box component="main">
               <PageCrumbs />
               <Outlet />
@@ -124,9 +135,6 @@ const PortalLayout: FC = () => {
           <Box
             component="footer"
             sx={{
-              position: 'sticky',
-              bottom: 0,
-              zIndex: 1,
               flexShrink: 0,
               px: { xs: 3, md: 5 },
               py: 1.5,
